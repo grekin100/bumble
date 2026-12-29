@@ -385,3 +385,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .arrange-cell { min-width: 0; width: 100%; padding: 0; cursor: pointer; }
 .arrange-cell.clip-selected { outline: 2px solid #d8ccff; outline-offset: -2px; }
 .arrange-cell:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+.mixer-console { display: flex; align-items: stretch; gap: 16px; max-width: 760px; padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+.mixer-channel { width: 150px; min-height: 245px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 17px 14px; border: 1px solid #344057; border-radius: 10px; background: #101623; }
+.mixer-channel-label, .mixer-channel-foot { color: #98a5ba; font-size: 8px; letter-spacing: .12em; }
+.mixer-meter { width: 22px; height: 110px; display: flex; align-items: flex-end; overflow: hidden; border: 1px solid #344057; border-radius: 5px; background: #080d15; }
+.mixer-meter i { width: 100%; min-height: 3px; border-radius: 3px; background: linear-gradient(to top,#57c89c,#d7d77d); transition: height .12s ease; }
+.mixer-channel input { width: 100%; accent-color: #9b7bff; }
+.mixer-channel strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.mixer-info { max-width: 400px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; color: var(--violet); }
+.mixer-info strong { color: #f0f1f7; font-size: 14px; }
+.mixer-info p { margin: 0; color: #9aa5b8; font-size: 11px; line-height: 1.65; }
+@media (max-width: 600px) { .mixer-console { flex-direction: column; } .mixer-channel { width: 100%; min-height: 220px; } }
