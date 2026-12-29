@@ -151,3 +151,48 @@ export async function playAudioFile(file: File) {
   source.connect(e.master)
   source.start()
 }
+
+export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,number[]>) {
+  const rate=44100
+  const safeBpm=Math.max(40,Math.min(240,bpm))
+  const duration=60/safeBpm*4
+  const offline=new OfflineAudioContext(2,Math.ceil(duration*rate),rate)
+  const output=offline.createGain()
+  output.gain.value=0.82
+  output.connect(offline.destination)
+  const noiseBuffer=offline.createBuffer(1,Math.ceil(rate*0.4),rate)
+  const noise=noiseBuffer.getChannelData(0)
+  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
+  const beatTime=60/safeBpm/4
+  for(const kind of ['Kick','Snare','Hat','OpenHat'] as DrumVoice[]) {
+    for(const step of pattern[kind]) {
+      const at=step*beatTime
+      if(kind==='Kick') {
+        const osc=offline.createOscillator();const amp=offline.createGain()
+        osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+0.13)
+        amp.gain.setValueAtTime(0.82,at);amp.gain.exponentialRampToValueAtTime(0.001,at+0.34)
+        osc.connect(amp);amp.connect(output);osc.start(at);osc.stop(at+0.36)
+      } else {
+        const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain()
+        source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:6500
+        const length=kind==='Snare'?0.2:kind==='OpenHat'?0.34:0.06
+        amp.gain.setValueAtTime(kind==='Snare'?0.42:0.22,at);amp.gain.exponentialRampToValueAtTime(0.001,at+length)
+        source.connect(filter);filter.connect(amp);amp.connect(output);source.start(at);source.stop(at+length+0.01)
+      }
+    }
+  }
+  const rendered=await offline.startRendering()
+  const channels=rendered.numberOfChannels, frames=rendered.length, bytes=2, size=frames*channels*bytes
+  const array=new ArrayBuffer(44+size), view=new DataView(array)
+  const write=(offset:number,value:string)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i))}
+  write(0,'RIFF');view.setUint32(4,36+size,true);write(8,'WAVE');write(12,'fmt ')
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true)
+  view.setUint32(28,rate*channels*bytes,true);view.setUint16(32,channels*bytes,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,size,true)
+  const data=Array.from({length:channels},(_,channel)=>rendered.getChannelData(channel))
+  let offset=44
+  for(let frame=0;frame<frames;frame++)for(let channel=0;channel<channels;channel++){
+    const sample=Math.max(-1,Math.min(1,data[channel][frame]))
+    view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2
+  }
+  return new Blob([array],{type:'audio/wav'})
+}
