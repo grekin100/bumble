@@ -418,6 +418,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .import-sample { display: inline-flex; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid #554a79; border-radius: 8px; color: #d8ceff; background: #252039; font-size: 10px; cursor: pointer; }
 .import-sample input { display: none; }
 
+.sample-library-message{margin:8px 0;color:var(--cyan);font-size:10px}
 .imported-sample-row{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#151b29}
 .imported-sample-row>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
 .imported-sample-row>span strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
