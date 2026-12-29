@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, renderBeatPatternWav, setMasterVolume, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -7,13 +7,14 @@ import {
   Sparkles, Square, WandSparkles, Waves, X
 } from 'lucide-react'
 
-type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
+type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Instruments' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
 type IconType = typeof AudioLines
 
 const nav: { label: Workspace; icon: IconType; group: string }[] = [
   { label: 'Studio', icon: AudioWaveform, group: 'CREATE' },
   { label: 'Arrange', icon: ListMusic, group: 'CREATE' },
   { label: 'Sounds', icon: Library, group: 'CREATE' },
+  { label: 'Instruments', icon: Music2, group: 'CREATE' },
   { label: 'Piano Roll', icon: Music2, group: 'EDIT' },
   { label: 'Beat Maker', icon: Drum, group: 'EDIT' },
   { label: 'Record', icon: Mic2, group: 'PRODUCE' },
@@ -62,6 +63,7 @@ function App() {
   const [editingName, setEditingName] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedSound, setSelectedSound] = useState('Velvet Guitar')
+  const [selectedInstrument,setSelectedInstrument] = useLocalState('bumble:selectedInstrument','felt-grand')
   const [soundCategory, setSoundCategory] = useState('All sounds')
   const [notice, setNotice] = useState('Audio engine is the next milestone')
   const [showNotice, setShowNotice] = useState(true)
@@ -119,8 +121,9 @@ function App() {
           onOpen={openWorkspace} onNotice={setNotice}
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
-        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const wave: OscillatorType = category === 'BASS' ? 'sawtooth' : category === 'PADS' ? 'sine' : category === 'PLUCKS' ? 'square' : 'triangle'; void playNote(category === 'BASS' ? 36 : 60, 0.55, 0.7, wave) }} />}
-        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playNote(midi) }} />}
+        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
+        {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} />}
+        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
@@ -141,7 +144,7 @@ function App() {
       </footer>
       {showNotice && <div className="notice-bar"><span className="notice-pulse" />{notice}<button onClick={() => setShowNotice(false)} aria-label="Dismiss notice"><X size={13} /></button></div>}
       <nav className="mobile-nav">
-        {nav.filter(item => ['Studio', 'Arrange', 'Sounds', 'Beat Maker', 'Mixer'].includes(item.label)).map(item => {
+        {nav.filter(item => ['Studio', 'Arrange', 'Sounds', 'Instruments', 'Beat Maker', 'Mixer'].includes(item.label)).map(item => {
           const Icon = item.icon
           return <button key={item.label} className={workspace === item.label ? 'active' : ''} onClick={() => openWorkspace(item.label)}><Icon size={19} /><span>{item.label === 'Beat Maker' ? 'Beats' : item.label}</span></button>
         })}
@@ -246,6 +249,29 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
       <div className="sound-info"><strong>{sound.name}</strong><span>{sound.detail}</span></div><span className="sound-select">{selectedSound===sound.name?'SELECTED':'+'}</span>
     </button>)}</div>
     <div className="feature-note"><Library size={18}/><div><strong>Sound library foundation</strong><span>These starter sounds now audition through built-in synth voices. The production library will grow into original and properly licensed guitar, piano, strings, 808 and drum packs.</span></div></div>
+  </div>
+}
+
+
+function InstrumentsWorkspace({selected,onSelect}:{selected:string;onSelect:(id:string)=>void}) {
+  const [family,setFamily]=useState('All')
+  const families=['All','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead']
+  const list=INSTRUMENT_PRESETS.filter(preset=>family==='All'||preset.family===family)
+  const active=INSTRUMENT_PRESETS.find(preset=>preset.id===selected)??INSTRUMENT_PRESETS[0]
+  const keys=[60,62,64,65,67,69,71,72]
+  return <div className="workspace-page instruments-page">
+    <WorkspaceTitle eyebrow="PLAYABLE INSTRUMENTS" title="Find your voice." subtitle="A first instrument collection tuned for emotional melodies, dark trap and atmospheric production." />
+    <div className="instrument-feature">
+      <div className="instrument-feature-copy"><span className="section-overline">NOW LOADED</span><h2>{active.name}</h2><p>{active.character}</p><span className="instrument-family">{active.family.toUpperCase()} · SYNTH ENGINE</span></div>
+      <div className="instrument-feature-actions"><button onClick={()=>void playInstrumentNote(60,active.id,.8,.65)}> <Music2 size={15}/> Preview C4</button><button onClick={()=>void playInstrumentNote(64,active.id,.8,.65)}>Preview E4</button><button onClick={()=>void playInstrumentNote(67,active.id,.8,.65)}>Preview G4</button></div>
+    </div>
+    <div className="instrument-keyboard"><div className="instrument-keyboard-label">QUICK PLAY · C MAJOR</div><div className="instrument-keys">{keys.map((note,index)=><button key={note} onClick={()=>void playInstrumentNote(note,active.id,.78,.55)}><span>{['C','D','E','F','G','A','B','C'][index]}</span></button>)}</div></div>
+    <div className="instrument-library-head"><div><span className="section-overline">INSTRUMENT LIBRARY</span><h2>{INSTRUMENT_PRESETS.length} built-in presets</h2></div><span className="instrument-library-note">Select a preset to load it into Piano Roll.</span></div>
+    <div className="sound-categories instrument-filters">{families.map(item=><button key={item} className={family===item?'chosen':''} onClick={()=>setFamily(item)}>{item}</button>)}</div>
+    <div className="instrument-grid">{list.map(preset=><button key={preset.id} className={'instrument-card '+(selected===preset.id?'instrument-selected':'')} onClick={()=>onSelect(preset.id)}>
+      <div className={'instrument-card-icon family-'+preset.family.toLowerCase()}><AudioWaveform size={19}/></div><div className="instrument-card-copy"><strong>{preset.name}</strong><span>{preset.family} · {preset.character}</span></div><span className="instrument-load">{selected===preset.id?'LOADED':'LOAD'}</span>
+    </button>)}</div>
+    <div className="feature-note"><Waves size={18}/><div><strong>Instrument engine milestone</strong><span>These are playable synthesized instruments with distinct envelopes, filtering and tonal layers. Guitar and acoustic-piano sounds are currently synthesized emulations, not recorded multisample instruments. Real sampled libraries and licensed packs are the next sound-quality upgrade.</span></div></div>
   </div>
 }
 
