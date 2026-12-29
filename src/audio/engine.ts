@@ -115,7 +115,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number}, sampleClips?:{sampleId:string;bars:number[]}[]) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number}, sampleClips?:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[]) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
@@ -128,7 +128,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
     const current = getEngine()
     while (current.nextStepAt < current.context.currentTime + 0.12) {
       const step = current.step
-      if(step===0&&sampleClips?.length){sampleClips.forEach(clip=>{if(clip.bars.includes(barIndex))scheduleSampleClip(clip.sampleId,current.nextStepAt)})}
+      if(step===0&&sampleClips?.length){sampleClips.forEach(clip=>{if(clip.bars.includes(barIndex))scheduleSampleClip(clip.sampleId,current.nextStepAt,clip.volume??1,clip.pan??0,clip.muted??false)})}
       ;(['Kick', 'Snare', 'Hat', 'OpenHat'] as DrumVoice[]).forEach(kind => {
         if (current.pattern[kind].includes(step)) {
           const stepDuration = 60 / current.bpm / 4
@@ -232,7 +232,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   return new Blob([array],{type:'audio/wav'})
 }
 
-export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number},sampleClips:{sampleId:string;bars:number[]}[],effects:{reverb:number;delay:number}={reverb:.24,delay:.16}) {
+export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number},sampleClips:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[],effects:{reverb:number;delay:number}={reverb:.24,delay:.16}) {
   const rate=44100
   const safeBpm=Math.max(40,Math.min(240,bpm))
   const stepTime=60/safeBpm/4
@@ -271,7 +271,7 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
       }
     })
   }
-  sampleClips.forEach(clip=>{const buffer=loadedInstrumentSamples.get(clip.sampleId);if(!buffer)return;clip.bars.forEach(bar=>{if(bar<0||bar>=16)return;const source=offline.createBufferSource();source.buffer=buffer;source.connect(output);source.connect(reverbSend);source.connect(delaySend);const at=bar*barTime;source.start(at);source.stop(Math.min(duration,at+buffer.duration))})})
+  sampleClips.forEach(clip=>{const buffer=loadedInstrumentSamples.get(clip.sampleId);if(!buffer||clip.muted)return;clip.bars.forEach(bar=>{if(bar<0||bar>=16)return;const source=offline.createBufferSource();const gain=offline.createGain();const pan=offline.createStereoPanner();source.buffer=buffer;gain.gain.value=Math.max(0,Math.min(1.5,clip.volume??1));pan.pan.value=Math.max(-1,Math.min(1,clip.pan??0));source.connect(gain);gain.connect(pan);pan.connect(output);gain.connect(reverbSend);gain.connect(delaySend);const at=bar*barTime;source.start(at);source.stop(Math.min(duration,at+buffer.duration))})})
   const rendered=await offline.startRendering()
   const channels=rendered.numberOfChannels,frames=rendered.length,bytes=2,size=frames*channels*bytes
   const array=new ArrayBuffer(44+size),view=new DataView(array)
@@ -323,7 +323,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
 ]
 
 export function unregisterInstrumentSample(id:string) { loadedInstrumentSamples.delete(id) }
-function scheduleSampleClip(id:string,when:number){const buffer=loadedInstrumentSamples.get(id);if(!buffer)return;const e=getEngine();const source=e.context.createBufferSource();source.buffer=buffer;source.connect(getBus('samples'));source.connect(e.reverbSend);source.connect(e.delaySend);source.start(Math.max(e.context.currentTime,when));e.clipSources.push(source);source.onended=()=>{e.clipSources=e.clipSources.filter(item=>item!==source)}}
+function scheduleSampleClip(id:string,when:number,volume=1,pan=0,muted=false){const buffer=loadedInstrumentSamples.get(id);if(!buffer||muted)return;const e=getEngine();const source=e.context.createBufferSource();const gain=e.context.createGain();const panner=e.context.createStereoPanner();source.buffer=buffer;gain.gain.value=Math.max(0,Math.min(1.5,volume));panner.pan.value=Math.max(-1,Math.min(1,pan));source.connect(gain);gain.connect(panner);panner.connect(getBus('samples'));gain.connect(e.reverbSend);gain.connect(e.delaySend);source.start(Math.max(e.context.currentTime,when));e.clipSources.push(source);source.onended=()=>{e.clipSources=e.clipSources.filter(item=>item!==source)}}
 
 export async function registerInstrumentSample(id:string, blob:Blob) {
   const e=getEngine()
