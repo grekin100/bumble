@@ -196,3 +196,90 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   }
   return new Blob([array],{type:'audio/wav'})
 }
+
+export type InstrumentFamily = 'Piano' | 'Guitar' | 'Keys' | 'Strings' | 'Pad' | 'Pluck' | 'Bass' | 'Lead'
+export type InstrumentPreset = {
+  id: string
+  name: string
+  family: InstrumentFamily
+  character: string
+  wave: OscillatorType
+  attack: number
+  decay: number
+  sustain: number
+  release: number
+  cutoff: number
+  resonance: number
+  detune?: number
+  sub?: number
+  pluck?: boolean
+  bell?: boolean
+  glide?: boolean
+}
+export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
+  {id:'felt-grand',name:'Felt Grand',family:'Piano',character:'Soft, intimate hammer tone',wave:'triangle',attack:.004,decay:.8,sustain:.12,release:.65,cutoff:5200,resonance:.7,pluck:true},
+  {id:'upright-warm',name:'Warm Upright',family:'Piano',character:'Close, woody and imperfect',wave:'triangle',attack:.006,decay:.65,sustain:.16,release:.5,cutoff:3000,resonance:1,pluck:true},
+  {id:'dream-keys',name:'Dream Keys',family:'Keys',character:'Rounded electric-key softness',wave:'sine',attack:.012,decay:1.1,sustain:.22,release:.8,cutoff:2400,resonance:1.5,bell:true},
+  {id:'tape-rhodes',name:'Tape Rhodes',family:'Keys',character:'Warm, mellow electric piano',wave:'sine',attack:.008,decay:.7,sustain:.28,release:.55,cutoff:3600,resonance:1.2,bell:true},
+  {id:'music-box',name:'Music Box',family:'Pluck',character:'Fragile, haunting high notes',wave:'sine',attack:.002,decay:1.5,sustain:.01,release:.7,cutoff:8500,resonance:2,bell:true},
+  {id:'glass-pluck',name:'Glass Pluck',family:'Pluck',character:'Bright, icy melodic pluck',wave:'triangle',attack:.002,decay:.45,sustain:.02,release:.3,cutoff:7000,resonance:1.4,pluck:true,bell:true},
+  {id:'nylon-guitar',name:'Nylon Guitar',family:'Guitar',character:'Gentle rounded finger-pluck emulation',wave:'triangle',attack:.002,decay:.75,sustain:.035,release:.42,cutoff:2600,resonance:1.4,pluck:true},
+  {id:'steel-guitar',name:'Steel String',family:'Guitar',character:'Bright acoustic-style pluck emulation',wave:'sawtooth',attack:.001,decay:.52,sustain:.025,release:.35,cutoff:4800,resonance:1.8,pluck:true},
+  {id:'muted-guitar',name:'Muted Electric',family:'Guitar',character:'Soft muted guitar-like attack',wave:'triangle',attack:.001,decay:.28,sustain:.015,release:.2,cutoff:1800,resonance:2,pluck:true},
+  {id:'clean-electric',name:'Clean Electric',family:'Guitar',character:'Sustained clean electric tone',wave:'sine',attack:.012,decay:.3,sustain:.48,release:.35,cutoff:4200,resonance:1,detune:5},
+  {id:'cinematic-strings',name:'Cinematic Strings',family:'Strings',character:'Wide, slow emotional sustain',wave:'sawtooth',attack:.65,decay:.7,sustain:.72,release:1.1,cutoff:2600,resonance:1,detune:8},
+  {id:'solo-violin',name:'Solo Violin',family:'Strings',character:'Expressive bowed-style synth',wave:'sawtooth',attack:.22,decay:.35,sustain:.75,release:.55,cutoff:4200,resonance:1.5,detune:4},
+  {id:'angel-pad',name:'Angel Pad',family:'Pad',character:'Airy, floating background layer',wave:'sine',attack:1.1,decay:1.5,sustain:.8,release:2.4,cutoff:2200,resonance:1,detune:12},
+  {id:'midnight-pad',name:'Midnight Pad',family:'Pad',character:'Dark, wide and atmospheric',wave:'triangle',attack:.8,decay:1.2,sustain:.7,release:2,cutoff:1100,resonance:2,detune:16},
+  {id:'dark-808',name:'Dark 808',family:'Bass',character:'Deep sine sub with pitch drop',wave:'sine',attack:.002,decay:.25,sustain:.8,release:.16,cutoff:180,resonance:1,sub:1,glide:true},
+  {id:'saturated-808',name:'Saturated 808',family:'Bass',character:'Harmonic-rich trap bass',wave:'sawtooth',attack:.002,decay:.35,sustain:.72,release:.2,cutoff:420,resonance:2,sub:.65,glide:true},
+  {id:'sad-lead',name:'Sad Lead',family:'Lead',character:'Expressive, vocal-like melody tone',wave:'triangle',attack:.025,decay:.3,sustain:.62,release:.32,cutoff:3000,resonance:1.5,detune:3},
+  {id:'hollow-lead',name:'Hollow Lead',family:'Lead',character:'Dark, rounded melodic lead',wave:'square',attack:.018,decay:.25,sustain:.58,release:.3,cutoff:1400,resonance:2}
+]
+
+export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48) {
+  await resumeAudio()
+  const e=getEngine()
+  const preset=INSTRUMENT_PRESETS.find(item=>item.id===presetId) ?? INSTRUMENT_PRESETS[0]
+  const now=e.context.currentTime
+  const frequency=440*Math.pow(2,(midi-69)/12)
+  const amp=e.context.createGain()
+  const filter=e.context.createBiquadFilter()
+  filter.type='lowpass'
+  filter.frequency.setValueAtTime(preset.cutoff,now)
+  filter.Q.value=preset.resonance
+  const peak=Math.max(.015,Math.min(1,velocity))*.22
+  amp.gain.setValueAtTime(.0001,now)
+  amp.gain.linearRampToValueAtTime(peak,now+preset.attack)
+  amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),now+preset.attack+preset.decay)
+  amp.gain.setTargetAtTime(.0001,now+Math.max(duration,preset.attack+preset.decay),Math.max(.025,preset.release/4))
+  filter.connect(amp);amp.connect(e.master)
+  const osc=e.context.createOscillator()
+  osc.type=preset.wave
+  osc.frequency.setValueAtTime(frequency,now)
+  if(preset.glide) osc.frequency.exponentialRampToValueAtTime(frequency*.72,now+.16)
+  osc.detune.value=preset.detune ?? 0
+  osc.connect(filter);osc.start(now);osc.stop(now+Math.max(duration,preset.attack+preset.decay)+preset.release*2)
+  if(preset.bell) {
+    const overtone=e.context.createOscillator()
+    const bellAmp=e.context.createGain()
+    overtone.type='sine';overtone.frequency.value=frequency*2.01
+    bellAmp.gain.setValueAtTime(peak*.28,now);bellAmp.gain.exponentialRampToValueAtTime(.0001,now+Math.min(1.8,duration+preset.release))
+    overtone.connect(bellAmp);bellAmp.connect(filter);overtone.start(now);overtone.stop(now+Math.min(2,duration+preset.release+.1))
+  }
+  if(preset.sub) {
+    const sub=e.context.createOscillator();const subAmp=e.context.createGain()
+    sub.type='sine';sub.frequency.value=frequency/2
+    subAmp.gain.setValueAtTime(peak*preset.sub,now);subAmp.gain.exponentialRampToValueAtTime(.0001,now+duration+preset.release)
+    sub.connect(subAmp);subAmp.connect(e.master);sub.start(now);sub.stop(now+duration+preset.release+.05)
+  }
+  if(preset.pluck) {
+    const noiseLength=Math.max(128,Math.floor(e.context.sampleRate*.025))
+    const buffer=e.context.createBuffer(1,noiseLength,e.context.sampleRate)
+    const data=buffer.getChannelData(0)
+    for(let i=0;i<noiseLength;i++)data[i]=(Math.random()*2-1)*(1-i/noiseLength)
+    const source=e.context.createBufferSource();const transient=e.context.createGain()
+    source.buffer=buffer;transient.gain.setValueAtTime(peak*.22,now);transient.gain.exponentialRampToValueAtTime(.0001,now+.035)
+    source.connect(transient);transient.connect(filter);source.start(now)
+  }
+}
