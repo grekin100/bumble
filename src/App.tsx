@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react'
+import {
+  AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  Command, Disc3, Drum, FileAudio, FolderOpen, Headphones, Library, ListMusic,
+  Mic2, MoreHorizontal, Music2, Plus, Search, Settings2, SlidersHorizontal,
+  Sparkles, Square, WandSparkles, Waves, X
+} from 'lucide-react'
+
+type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
+type IconType = typeof AudioLines
+
+const nav: { label: Workspace; icon: IconType; group: string }[] = [
+  { label: 'Studio', icon: AudioWaveform, group: 'CREATE' },
+  { label: 'Arrange', icon: ListMusic, group: 'CREATE' },
+  { label: 'Sounds', icon: Library, group: 'CREATE' },
+  { label: 'Piano Roll', icon: Music2, group: 'EDIT' },
+  { label: 'Beat Maker', icon: Drum, group: 'EDIT' },
+  { label: 'Record', icon: Mic2, group: 'PRODUCE' },
+  { label: 'Mixer', icon: SlidersHorizontal, group: 'PRODUCE' },
+  { label: 'Master', icon: Headphones, group: 'PRODUCE' },
+]
+
+const tracks = [
+  { name: 'Midnight guitar', kind: 'AUDIO', color: 'lilac', clips: [0, 1, 3, 4, 6] },
+  { name: 'Soft keys', kind: 'INSTRUMENT', color: 'cyan', clips: [0, 1, 2, 4, 5] },
+  { name: '808 foundation', kind: 'BASS', color: 'orange', clips: [1, 2, 3, 5, 6, 7] },
+  { name: 'Trap drums', kind: 'DRUMS', color: 'green', clips: [0, 1, 2, 3, 4, 5, 6, 7] },
+]
+
+const sounds = [
+  { name: 'Velvet Guitar', category: 'GUITAR', detail: 'Warm plucks · intimate', color: 'lilac' },
+  { name: 'Afterglow Keys', category: 'KEYS', detail: 'Soft felt piano · mellow', color: 'cyan' },
+  { name: 'Nightfall 808', category: 'BASS', detail: 'Deep sub · glide-ready', color: 'orange' },
+  { name: 'Halo Strings', category: 'STRINGS', detail: 'Wide cinematic layers', color: 'green' },
+  { name: 'Cloud Nine', category: 'PADS', detail: 'Airy texture · slow attack', color: 'blue' },
+  { name: 'Glass Bells', category: 'PLUCKS', detail: 'Bright, haunting tones', color: 'pink' },
+]
+
+function Brand() {
+  return <div className="brand-lockup">
+    <div className="brand-mark"><AudioWaveform size={21} strokeWidth={2.5} /></div>
+    <div><div className="brand-name">BUMBLE<span>®</span></div><div className="brand-caption">MUSIC WORKSTATION</div></div>
+  </div>
+}
+
+function App() {
+  const [workspace, setWorkspace] = useState<Workspace>('Studio')
+  const [mood, setMood] = useState('Heartfelt')
+  const [tempo, setTempo] = useState(120)
+  const [projectName, setProjectName] = useState('Untitled session')
+  const [editingName, setEditingName] = useState(false)
+  const [search, setSearch] = useState('')
+  const [selectedSound, setSelectedSound] = useState('Velvet Guitar')
+  const [notice, setNotice] = useState('Audio engine is the next milestone')
+  const [showNotice, setShowNotice] = useState(true)
+
+  const filteredSounds = useMemo(() => sounds.filter(sound =>
+    (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
+  ), [search])
+
+  const openWorkspace = (next: Workspace) => setWorkspace(next)
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <Brand />
+      <button className="project-switcher" onClick={() => setWorkspace('Studio')}>
+        <div className="project-art"><Waves size={19} /></div>
+        <div className="project-meta"><span>YOUR PROJECT</span><strong>{projectName}</strong></div>
+        <ChevronDown size={15} />
+      </button>
+      <div className="nav-scroll">
+        {['CREATE', 'EDIT', 'PRODUCE'].map(group => <div className="nav-group" key={group}>
+          <div className="nav-label">{group}</div>
+          {nav.filter(item => item.group === group).map(item => {
+            const Icon = item.icon
+            return <button key={item.label} className={`nav-item ${workspace === item.label ? 'active' : ''}`} onClick={() => openWorkspace(item.label)}>
+              <Icon size={17} strokeWidth={1.8} /><span>{item.label}</span>
+              {item.label === 'Sounds' && <span className="nav-count">06</span>}
+            </button>
+          })}
+        </div>)}
+      </div>
+      <div className="sidebar-bottom">
+        <div className="storage-line"><span>LOCAL WORKSPACE</span><span>READY</span></div>
+        <div className="storage-track"><span /></div>
+        <button className="nav-item muted"><Settings2 size={17} /><span>Preferences</span></button>
+        <button className="nav-item muted"><CircleHelp size={17} /><span>Help & shortcuts</span></button>
+        <div className="profile-row"><div className="avatar">B</div><div><strong>BUMBLE Studio</strong><span>Personal workspace</span></div><MoreHorizontal size={17} /></div>
+      </div>
+    </aside>
+
+    <main className="main-area">
+      <header className="topbar">
+        <div className="mobile-brand"><Brand /></div>
+        <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{workspace}</strong></div>
+        <div className="topbar-actions">
+          <div className="save-state"><span className="save-dot" />Local session</div>
+          <button className="icon-button" aria-label="Help"><CircleHelp size={17} /></button>
+          <button className="share-button" onClick={() => setNotice('Project export will be added with the audio engine')}>Export <ChevronDown size={14} /></button>
+        </div>
+      </header>
+
+      <div className="content-scroll">
+        {workspace === 'Studio' && <StudioHome
+          mood={mood} setMood={setMood} tempo={tempo} setTempo={setTempo}
+          projectName={projectName} setProjectName={setProjectName}
+          editingName={editingName} setEditingName={setEditingName}
+          onOpen={openWorkspace} onNotice={setNotice}
+        />}
+        {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
+        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} />}
+        {workspace === 'Piano Roll' && <PianoWorkspace />}
+        {workspace === 'Beat Maker' && <BeatWorkspace />}
+        {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
+        {workspace === 'Mixer' && <ComingWorkspace title="Mixer" description="Balance tracks, shape tone and build depth." icon={SlidersHorizontal} detail="Channel strips, sends, buses and built-in effects are planned for a later milestone." />}
+        {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
+      </div>
+
+      <footer className="transport">
+        <div className="transport-left"><button className="transport-project" onClick={() => setWorkspace('Studio')}><Disc3 size={17} /><span>SESSION</span></button><span className="transport-divider" /><span className="transport-muted">No audio loaded</span></div>
+        <div className="transport-center">
+          <button className="transport-small" aria-label="Stop"><Square size={13} /></button>
+          <button className="transport-play" onClick={() => setNotice('Playback will be enabled when the audio engine is implemented')} aria-label="Play"><span /></button>
+          <button className="transport-small" aria-label="More transport options"><MoreHorizontal size={17} /></button>
+        </div>
+        <div className="transport-right"><span>4/4</span><span className="transport-divider" /><span>{tempo} BPM</span><span className="transport-divider" /><span>00:00:00</span></div>
+      </footer>
+      {showNotice && <div className="notice-bar"><span className="notice-pulse" />{notice}<button onClick={() => setShowNotice(false)} aria-label="Dismiss notice"><X size={13} /></button></div>}
+      <nav className="mobile-nav">
+        {nav.filter(item => ['Studio', 'Arrange', 'Sounds', 'Beat Maker', 'Mixer'].includes(item.label)).map(item => {
+          const Icon = item.icon
+          return <button key={item.label} className={workspace === item.label ? 'active' : ''} onClick={() => openWorkspace(item.label)}><Icon size={19} /><span>{item.label === 'Beat Maker' ? 'Beats' : item.label}</span></button>
+        })}
+      </nav>
+    </main>
+  </div>
+}
+
+function StudioHome(props: {
+  mood: string; setMood: (m: string) => void; tempo: number; setTempo: (n: number) => void
+  projectName: string; setProjectName: (n: string) => void; editingName: boolean
+  setEditingName: (v: boolean) => void; onOpen: (w: Workspace) => void; onNotice: (s: string) => void
+}) {
+  const { mood, setMood, tempo, setTempo, projectName, setProjectName, editingName, setEditingName, onOpen, onNotice } = props
+  return <div className="studio-page">
+    <section className="welcome-row">
+      <div>
+        <div className="section-overline"><span className="overline-dot" /> YOUR CREATIVE SPACE</div>
+        <h1>Make something<br className="desktop-break" /> that <em>feels.</em></h1>
+        <p>One studio. Every sound. Your own direction.</p>
+      </div>
+      <div className="session-heading">
+        <span>WORKING ON</span>
+        {editingName ? <input autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} onBlur={() => setEditingName(false)} onKeyDown={e => e.key === 'Enter' && setEditingName(false)} /> : <button onClick={() => setEditingName(true)}>{projectName} <span className="edit-hint">EDIT</span></button>}
+        <span className="session-status"><span /> Draft session</span>
+      </div>
+    </section>
+
+    <section className="mood-section">
+      <div className="section-head"><div><span className="section-overline">START WITH A FEEL</span><h2>Choose your starting point</h2></div><button className="text-link" onClick={() => onOpen('Sounds')}>Explore sound library <ChevronRight size={14} /></button></div>
+      <div className="mood-grid">
+        <button className={`mood-card heartfelt ${mood === 'Heartfelt' ? 'selected' : ''}`} onClick={() => setMood('Heartfelt')}>
+          <div className="mood-art guitar-art"><span className="art-orbit orbit-one" /><span className="art-orbit orbit-two" /><AudioWaveform size={38} /></div>
+          <div className="mood-copy"><span className="mood-tag">MELODIC / EMOTIONAL</span><strong>Heartfelt</strong><span>Guitar · Piano · Warm textures</span></div><span className="mood-check">{mood === 'Heartfelt' ? '✓' : '+'}</span>
+        </button>
+        <button className={`mood-card afterdark ${mood === 'After Dark' ? 'selected' : ''}`} onClick={() => setMood('After Dark')}>
+          <div className="mood-art dark-art"><span className="dark-moon" /><span className="dark-line" /><AudioLines size={36} /></div>
+          <div className="mood-copy"><span className="mood-tag">DARK / MELODIC TRAP</span><strong>After Dark</strong><span>808 · Bells · Hard drums</span></div><span className="mood-check">{mood === 'After Dark' ? '✓' : '+'}</span>
+        </button>
+        <button className={`mood-card dreamstate ${mood === 'Dreamstate' ? 'selected' : ''}`} onClick={() => setMood('Dreamstate')}>
+          <div className="mood-art dream-art"><span className="dream-ring" /><span className="dream-ring ring-two" /><Waves size={38} /></div>
+          <div className="mood-copy"><span className="mood-tag">FLOATING / ATMOSPHERIC</span><strong>Dreamstate</strong><span>Pads · Keys · Airy percussion</span></div><span className="mood-check">{mood === 'Dreamstate' ? '✓' : '+'}</span>
+        </button>
+      </div>
+    </section>
+
+    <section className="production-grid">
+      <div className="arrangement-panel">
+        <div className="panel-heading">
+          <div><span className="section-overline">YOUR SONG, TAKING SHAPE</span><h2>Arrangement</h2><p>A glimpse of how your layers come together.</p></div>
+          <button className="outline-button" onClick={() => onOpen('Arrange')}>Open arrangement <ChevronRight size={14} /></button>
+        </div>
+        <div className="timeline-ruler"><span>TRACK</span>{['1','2','3','4','5','6','7','8'].map((n,i)=><span key={n}>{i % 2 === 0 ? '0'+n : n}</span>)}</div>
+        <div className="track-stack">{tracks.map(track => <div className="track-row" key={track.name}>
+          <div className="track-label"><span className={`track-icon ${track.color}`}>{track.kind === 'AUDIO' ? <FileAudio size={14}/> : track.kind === 'DRUMS' ? <Drum size={14}/> : <AudioWaveform size={14}/>}</span><span><strong>{track.name}</strong><small>{track.kind}</small></span></div>
+          <div className="clip-lane">{Array.from({length:8},(_,i)=><div key={i} className={`clip-slot ${track.clips.includes(i) ? 'filled '+track.color : ''}`}>{track.clips.includes(i) && <span />}</div>)}</div>
+        </div>)}</div>
+        <div className="arrangement-foot"><span><i /> Illustrative session layout</span><button onClick={() => onNotice('Audio playback is not active yet — this is a visual arrangement preview')}>Preview timeline <ChevronRight size={13}/></button></div>
+      </div>
+      <div className="side-tools">
+        <div className="tempo-panel">
+          <div className="panel-mini-head"><span>SESSION TEMPO</span><span className="tempo-beat"><i/> 4/4</span></div>
+          <div className="tempo-value"><strong>{tempo}</strong><span>BPM</span><div className="tempo-controls"><button onClick={() => setTempo(Math.max(40,tempo-1))} aria-label="Decrease tempo"><ChevronLeft size={16}/></button><button onClick={() => setTempo(Math.min(240,tempo+1))} aria-label="Increase tempo"><ChevronRight size={16}/></button></div></div>
+          <div className="tempo-scale"><span>40</span><div><i style={{width:`${((tempo-40)/200)*100}%`}}/></div><span>240</span></div>
+        </div>
+        <div className="quick-create">
+          <div className="panel-mini-head"><span>JUMP INTO CREATION</span><Sparkles size={15}/></div>
+          <button onClick={() => onOpen('Piano Roll')}><span className="quick-icon violet"><Music2 size={17}/></span><span><strong>Write a melody</strong><small>Open piano roll</small></span><ChevronRight size={15}/></button>
+          <button onClick={() => onOpen('Beat Maker')}><span className="quick-icon coral"><Drum size={17}/></span><span><strong>Build a beat</strong><small>Program your drums</small></span><ChevronRight size={15}/></button>
+          <button onClick={() => onOpen('Sounds')}><span className="quick-icon aqua"><Library size={17}/></span><span><strong>Find a sound</strong><small>Explore instruments</small></span><ChevronRight size={15}/></button>
+        </div>
+      </div>
+    </section>
+    <div className="studio-bottom-line"><span><WandSparkles size={14}/> Your sound, your rules.</span><span>All creative directions stay open in every project.</span></div>
+  </div>
+}
+
+function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:number)=>void;onNotice:(s:string)=>void}) {
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="SONG STRUCTURE" title="Arrangement" subtitle="Shape the journey. Bring every layer together." />
+    <div className="arrange-toolbar"><div className="toolbar-group"><button className="tool-active"><Command size={15}/> Select</button><button><Square size={14}/> Draw</button><button><WandSparkles size={14}/> Split</button></div><div className="toolbar-group"><span className="tool-label">TEMPO</span><button onClick={()=>setTempo(Math.max(40,tempo-1))}>−</button><strong>{tempo} BPM</strong><button onClick={()=>setTempo(Math.min(240,tempo+1))}>+</button><span className="tool-label">4/4</span></div></div>
+    <div className="arrange-editor"><div className="arrange-ruler"><span>TRACKS</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{tracks.map(track=><div className="arrange-track" key={track.name}><div className="arrange-track-name"><strong>{track.name}</strong><small>{track.kind}</small></div><div className="arrange-track-lane">{Array.from({length:16},(_,i)=><div key={i} className={`arrange-cell ${track.clips.includes(i%8)?'has-clip '+track.color:''}`}/>)}</div></div>)}</div>
+    <div className="feature-note"><AudioWaveform size={18}/><div><strong>Timeline editing is being built</strong><span>Track creation, clip movement, trimming and automation will become interactive in the arrangement milestone.</span></div><button onClick={()=>onNotice('Arrangement editing tools are on the upcoming build list')}>Details</button></div>
+  </div>
+}
+
+function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void}) {
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
+    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><button className="outline-button"><SlidersHorizontal size={15}/> Filters</button></div>
+    <div className="sound-categories">{['All sounds','Guitars','Keys','808 & Bass','Drums','Synths','Strings','Textures'].map((c,i)=><button className={i===0?'chosen':''} key={c}>{c}</button>)}</div>
+    <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>setSelectedSound(sound.name)}>
+      <div className={`sound-art ${sound.color}`}><div className="sound-wave">{Array.from({length:18},(_,n)=><i key={n} style={{height:`${18+Math.abs(Math.sin(n*1.7+i)*48)}%`}}/>)}</div><span className="sound-kind">{sound.category}</span></div>
+      <div className="sound-info"><strong>{sound.name}</strong><span>{sound.detail}</span></div><span className="sound-select">{selectedSound===sound.name?'SELECTED':'+'}</span>
+    </button>)}</div>
+    <div className="feature-note"><Library size={18}/><div><strong>Sound library foundation</strong><span>These are sample catalogue entries for the interface. Original, licensed sound packs and audition playback will be added with the instrument engine.</span></div></div>
+  </div>
+}
+
+function PianoWorkspace() {
+  const [octave,setOctave]=useState(4)
+  const [active,setActive]=useState<string[]>(['C4-2','E4-4','G4-6','B4-8'])
+  const notes=['C','B','A','G','F','E','D','C']
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
+    <div className="editor-toolbar"><div className="toolbar-group"><button className="tool-active">Draw</button><button>Erase</button><button>Snap: 1/8 <ChevronDown size={13}/></button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
+    <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>setActive(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])} aria-label={`${notes[row]} note at step ${col+1}`}/ >})}</div>)}</div></div>
+    <div className="feature-note"><Music2 size={18}/><div><strong>Interactive note sketch</strong><span>You can toggle note blocks here. MIDI playback, velocity, note length, snapping and audio instruments are next.</span></div></div>
+  </div>
+}
+
+function BeatWorkspace() {
+  const [steps,setSteps]=useState<Record<string,number[]>>({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+  const lanes=['Kick','Snare','Hat','OpenHat']
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
+    <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar</span></div><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button></div>
+    <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${steps[lane].includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''}`} onClick={()=>setSteps(old=>({...old,[lane]:old[lane].includes(i)?old[lane].filter(x=>x!==i):[...old[lane],i]}))} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
+    <div className="feature-note"><Drum size={18}/><div><strong>Pattern editor prototype</strong><span>Step selection works in this interface. Sound triggering, swing, velocity and pattern playback will arrive with the audio engine.</span></div></div>
+  </div>
+}
+
+function WorkspaceTitle({eyebrow,title,subtitle}:{eyebrow:string;title:string;subtitle:string}) {
+  return <div className="workspace-title"><span className="section-overline">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>
+}
+
+function ComingWorkspace({title,description,detail,icon:Icon}:{title:string;description:string;detail:string;icon:IconType}) {
+  return <div className="workspace-page coming-page"><div className="coming-icon"><Icon size={28}/></div><WorkspaceTitle eyebrow="PRODUCTION WORKSPACE" title={title} subtitle={description}/><div className="coming-panel"><div className="coming-wave"><AudioWaveform size={34}/></div><div><strong>This workspace is on the production roadmap</strong><p>{detail}</p><span className="planned-pill">PLANNED MILESTONE</span></div></div></div>
+}
+
+export default App
