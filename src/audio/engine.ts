@@ -62,7 +62,7 @@ function voice(type: OscillatorType, frequency: number, start: number, duration:
   amp.gain.exponentialRampToValueAtTime(gain, start + 0.012)
   amp.gain.exponentialRampToValueAtTime(0.001, start + duration)
   osc.connect(amp)
-  amp.connect(e.master)
+  amp.connect(getBus('instruments'))
   osc.start(start)
   osc.stop(start + duration + 0.025)
 }
