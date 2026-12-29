@@ -173,7 +173,7 @@ export async function playAudioFile(file: File) {
   source.start()
 }
 
-export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,number[]>) {
+export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,number[]>, swing=0) {
   const rate=44100
   const safeBpm=Math.max(40,Math.min(240,bpm))
   const duration=60/safeBpm*4
@@ -187,7 +187,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   const beatTime=60/safeBpm/4
   for(const kind of ['Kick','Snare','Hat','OpenHat'] as DrumVoice[]) {
     for(const step of pattern[kind]) {
-      const at=step*beatTime
+      const at=step*beatTime+(step%2?beatTime*Math.max(0,Math.min(.7,swing))*.5:0)
       if(kind==='Kick') {
         const osc=offline.createOscillator();const amp=offline.createGain()
         osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+0.13)
