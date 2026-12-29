@@ -421,6 +421,7 @@ function RecordingWorkspace() {
   const chunks = useRef<Blob[]>([])
   const [recording,setRecording] = useState(false)
   const [recordingUrl,setRecordingUrl] = useState('')
+  const [recordingBlob,setRecordingBlob] = useState<Blob|null>(null)
   const [message,setMessage] = useState('Allow microphone access to capture a vocal or instrument take.')
   const start = async () => {
     try {
@@ -430,6 +431,7 @@ function RecordingWorkspace() {
       }
       if (recordingUrl) URL.revokeObjectURL(recordingUrl)
       setRecordingUrl('')
+      setRecordingBlob(null)
       stream.current = await navigator.mediaDevices.getUserMedia({audio:true})
       chunks.current = []
       const media = new MediaRecorder(stream.current)
@@ -441,10 +443,12 @@ function RecordingWorkspace() {
           const context = new AudioContext()
           const decoded = await context.decodeAudioData(await blob.arrayBuffer())
           const wav = audioBufferToWav(decoded)
+          setRecordingBlob(wav)
           setRecordingUrl(URL.createObjectURL(wav))
           await context.close()
           setMessage('Take captured and converted to WAV. Preview it below or save it to your device.')
         } catch {
+          setRecordingBlob(blob)
           setRecordingUrl(URL.createObjectURL(blob))
           setMessage('Take captured. WAV conversion was unavailable, so save the browser audio file below.')
         }
@@ -470,7 +474,7 @@ function RecordingWorkspace() {
       <strong>{recording?'Recording your take':'Ready to record'}</strong>
       <p>{message}</p>
       <button className="record-action" onClick={recording?stop:()=>{void start()}}>{recording?'Stop recording':'Start recording'}</button>
-      {recordingUrl && <div className="record-playback"><audio controls src={recordingUrl}/><a href={recordingUrl} download="bumble-take.wav">Save WAV take</a></div>}
+      {recordingUrl && <div className="record-playback"><button className="outline-button" onClick={()=>{if(recordingBlob)void playAudioFile(new File([recordingBlob],'bumble-vocal-take.wav',{type:recordingBlob.type}),'vocals')}}>Play through vocal channel</button><a href={recordingUrl} download="bumble-take.wav">Save WAV take</a></div>}
     </div>
     <div className="feature-note"><Mic2 size={18}/><div><strong>Microphone capture is active</strong><span>Recordings are currently saved as downloadable takes on this device. Multitrack placement and project-linked take management are still being built.</span></div></div>
   </div>
