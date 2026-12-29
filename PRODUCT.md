@@ -51,7 +51,7 @@ Implemented instrument milestone:
 Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
 - Web Audio synth voices for note audition, drum voices and a looping one-bar drum transport.
-- Piano-roll note sketch with audible note preview and looping melody playback.
+- Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
 - Piano Roll can export the current note sketch as a Standard MIDI file with session tempo and 16th-step note timing, and import Standard MIDI files with tempo recovery and natural-note placement into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
 - Editable arrangement clip blocks and add-track interaction.
