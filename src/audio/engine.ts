@@ -177,7 +177,7 @@ export async function playAudioFile(file: File, bus:'samples'|'vocals'='samples'
   if (e.fileSource) { try { e.fileSource.stop() } catch { /* source may have ended */ } }
   const source = e.context.createBufferSource()
   source.buffer = decoded
-  source.connect(e.master)
+  source.connect(getBus(bus))
   e.fileSource = source
   source.onended = () => { if (e.fileSource === source) e.fileSource = null }
   source.start()
