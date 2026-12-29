@@ -141,3 +141,13 @@ export function setMasterVolume(value: number) {
   const normalized = Math.max(0, Math.min(1, value))
   e.master.gain.setTargetAtTime(normalized, e.context.currentTime, 0.025)
 }
+
+export async function playAudioFile(file: File) {
+  await resumeAudio()
+  const e = getEngine()
+  const decoded = await e.context.decodeAudioData(await file.arrayBuffer())
+  const source = e.context.createBufferSource()
+  source.buffer = decoded
+  source.connect(e.master)
+  source.start()
+}
