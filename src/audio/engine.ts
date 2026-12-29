@@ -10,6 +10,7 @@ type AudioEngineState = {
   pattern: Record<DrumVoice, number[]>
   reverbSend: GainNode
   delaySend: GainNode
+  fileSource: AudioBufferSourceNode | null
 }
 
 let engine: AudioEngineState | null = null
@@ -39,7 +40,7 @@ function getEngine(): AudioEngineState {
   const feedback=context.createGain();feedback.gain.value=.28
   const delayReturn=context.createGain();delayReturn.gain.value=.36
   delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
-  engine = { context, master, reverbSend, delaySend, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  engine = { context, master, reverbSend, delaySend, fileSource: null, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
 
@@ -135,6 +136,7 @@ export function stopTransport() {
   if (!engine) return
   if (engine.timer !== null) window.clearInterval(engine.timer)
   engine.timer = null
+  if (engine.fileSource) { try { engine.fileSource.stop() } catch { /* source may have ended */ }; engine.fileSource = null }
 }
 
 export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand', controls:{brightness?:number;release?:number}={}) {
@@ -162,9 +164,12 @@ export async function playAudioFile(file: File) {
   await resumeAudio()
   const e = getEngine()
   const decoded = await e.context.decodeAudioData(await file.arrayBuffer())
+  if (e.fileSource) { try { e.fileSource.stop() } catch { /* source may have ended */ } }
   const source = e.context.createBufferSource()
   source.buffer = decoded
   source.connect(e.master)
+  e.fileSource = source
+  source.onended = () => { if (e.fileSource === source) e.fileSource = null }
   source.start()
 }
 
