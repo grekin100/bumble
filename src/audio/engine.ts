@@ -103,7 +103,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
@@ -117,7 +117,9 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
       const step = current.step
       ;(['Kick', 'Snare', 'Hat', 'OpenHat'] as DrumVoice[]).forEach(kind => {
         if (current.pattern[kind].includes(step)) {
-          const delay = Math.max(0, current.nextStepAt - current.context.currentTime)
+          const stepDuration = 60 / current.bpm / 4
+          const swungAt = current.nextStepAt + (step % 2 ? stepDuration * Math.max(0, Math.min(.7, swing)) * .5 : 0)
+          const delay = Math.max(0, swungAt - current.context.currentTime)
           window.setTimeout(() => { void triggerDrum(kind) }, delay * 1000)
         }
       })
