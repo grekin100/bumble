@@ -297,7 +297,7 @@ function PianoWorkspace({onNote,tempo,presetId,brightness,release}:{onNote:(midi
 
 function BeatWorkspace({onTrigger,tempo,steps,setSteps,swing,setSwing}:{onTrigger:(voice:DrumVoice)=>void;tempo:number;steps:Record<DrumVoice,number[]>;setSteps:(value:Record<DrumVoice,number[]>|((old:Record<DrumVoice,number[]>)=>Record<DrumVoice,number[]>))=>void;swing:number;setSwing:(value:number)=>void}) {
   const [exporting,setExporting]=useState(false)
-  const lanes=['Kick','Snare','Hat','OpenHat']
+  const lanes:DrumVoice[]=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
     <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar · {tempo} BPM</span></div><div className="toolbar-group"><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button><button className="outline-button" disabled={exporting} onClick={async()=>{setExporting(true);try{const blob=await renderBeatPatternWav(tempo,steps as Record<DrumVoice,number[]>);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bumble-beat-pattern.wav';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500)}catch{window.alert('WAV export failed in this browser.')}finally{setExporting(false)}}}>{exporting?'Rendering…':'Export WAV'}</button></div></div>
