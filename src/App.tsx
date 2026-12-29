@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, registerInstrumentSample, type DrumVoice } from './audio/engine'
 import { listSamples, saveSample, removeSample, type StoredSample } from './audio/sampleLibrary'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -263,14 +263,17 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
 
 function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
   const [family,setFamily]=useState('All')
+  const [samples,setSamples]=useState<StoredSample[]>([])
+  useEffect(()=>{let live=true;void listSamples().then(async items=>{if(!live)return;setSamples(items);await Promise.all(items.map(sample=>registerInstrumentSample(sample.id,sample.blob).catch(()=>undefined)))});return()=>{live=false}},[])
   const families=['All','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead']
   const list=INSTRUMENT_PRESETS.filter(preset=>family==='All'||preset.family===family)
   const active=INSTRUMENT_PRESETS.find(preset=>preset.id===selected)??INSTRUMENT_PRESETS[0]
+  const selectedSample=samples.find(sample=>selected===`sample:${sample.id}`)
   const keys=[60,62,64,65,67,69,71,72]
   return <div className="workspace-page instruments-page">
     <WorkspaceTitle eyebrow="PLAYABLE INSTRUMENTS" title="Find your voice." subtitle="A first instrument collection tuned for emotional melodies, dark trap and atmospheric production." />
     <div className="instrument-feature">
-      <div className="instrument-feature-copy"><span className="section-overline">NOW LOADED</span><h2>{active.name}</h2><p>{active.character}</p><span className="instrument-family">{active.family.toUpperCase()} · SYNTH ENGINE</span></div>
+      <div className="instrument-feature-copy"><span className="section-overline">NOW LOADED</span><h2>{selectedSample?.name??active.name}</h2><p>{selectedSample?'Your imported sample, transposed from C4 across the keyboard.':active.character}</p><span className="instrument-family">{selectedSample?'USER SAMPLE · PITCHED PLAYBACK':active.family.toUpperCase()+' · SYNTH ENGINE'}</span></div>
       <div className="instrument-feature-actions"><button onClick={()=>void playInstrumentNote(60,active.id,.8,.65,{brightness,release})}> <Music2 size={15}/> Preview C4</button><button onClick={()=>void playInstrumentNote(64,active.id,.8,.65,{brightness,release})}>Preview E4</button><button onClick={()=>void playInstrumentNote(67,active.id,.8,.65,{brightness,release})}>Preview G4</button></div>
     </div>
     <div className="instrument-macros"><label><span>BRIGHTNESS <strong>{Math.round(brightness*100)}%</strong></span><input type="range" min="0" max="1" step=".01" value={brightness} onChange={e=>onBrightness(Number(e.target.value))}/></label><label><span>RELEASE <strong>{release.toFixed(2)}s</strong></span><input type="range" min=".05" max="2.5" step=".05" value={release} onChange={e=>onRelease(Number(e.target.value))}/></label></div>
@@ -280,7 +283,9 @@ function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness
     <div className="instrument-grid">{list.map(preset=><button key={preset.id} className={'instrument-card '+(selected===preset.id?'instrument-selected':'')} onClick={()=>onSelect(preset.id)}>
       <div className={'instrument-card-icon family-'+preset.family.toLowerCase()}><AudioWaveform size={19}/></div><div className="instrument-card-copy"><strong>{preset.name}</strong><span>{preset.family} · {preset.character}</span></div><span className="instrument-load">{selected===preset.id?'LOADED':'LOAD'}</span>
     </button>)}</div>
-    <div className="feature-note"><Waves size={18}/><div><strong>Instrument engine milestone</strong><span>These are playable synthesized instruments with distinct envelopes, filtering and tonal layers. Guitar and acoustic-piano sounds are currently synthesized emulations, not recorded multisample instruments. Real sampled libraries and licensed packs are the next sound-quality upgrade.</span></div></div>
+    <div className="instrument-library-head"><div><span className="section-overline">YOUR SAMPLED INSTRUMENTS</span><h2>{samples.length} local samples</h2></div><span className="instrument-library-note">Import audio in Sounds, then load it here as a playable keyboard instrument.</span></div>
+    {samples.length>0?<div className="instrument-grid">{samples.map(sample=><button key={sample.id} className={"instrument-card "+(selected===`sample:${sample.id}`?"instrument-selected":"")} onClick={()=>onSelect(`sample:${sample.id}`)}><div className="instrument-card-icon family-pluck"><AudioWaveform size={19}/></div><div className="instrument-card-copy"><strong>{sample.name}</strong><span>Sampled instrument · {(sample.size/1048576).toFixed(1)} MB</span></div><span className="instrument-load">{selected===`sample:${sample.id}`?"LOADED":"LOAD"}</span></button>)}</div>:<div className="feature-note"><Library size={18}/><div><strong>No imported samples yet</strong><span>Open Sounds and import a WAV, MP3 or other supported audio file. It will be stored on this device and appear here.</span></div></div>}
+    <div className="feature-note"><Waves size={18}/><div><strong>Instrument engine milestone</strong><span>Built-in presets are synthesized instruments and emulations, not recorded acoustic multisamples. Imported audio from your local sample library can now be loaded as a pitched keyboard instrument, transposed from C4 across the keys. Full multisample key zones and velocity layers remain a future upgrade.</span></div></div>
   </div>
 }
 
