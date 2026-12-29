@@ -54,7 +54,7 @@ Implemented foundations:
 - Independent stereo mixer buses for drums, instruments, imported samples and recorded vocal takes, each with persisted volume, pan and mute controls.
 - Arrangement sample lanes backed by the local sample library; sample clips can be placed on a 16-bar lane and are triggered by the shared multi-bar transport.
 - Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
-- Piano Roll can export the current note sketch as a Standard MIDI file with session tempo and 16th-step note timing, and import Standard MIDI files with tempo recovery and natural-note placement into the current one-bar grid.
+- Piano Roll has persistent velocity and note-gate controls, uses the chosen velocity/gate for audition and playback, and exports those values into Standard MIDI note events. It can import Standard MIDI files with tempo recovery and natural-note placement into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
 - Editable arrangement clip blocks and add-track interaction.
 - Local browser persistence for project name, tempo, mood, piano notes, drum pattern and arrangement.
@@ -64,7 +64,7 @@ Implemented foundations:
 Still required before calling BUMBLE a complete DAW:
 - Full multi-track audio/MIDI timeline with clip move, trim, split, automation, independent per-track processing and song-wide export. Current shared transport plays the drum pattern, one Piano Roll MIDI pattern and sample-library clips on the 16-bar arrangement lanes; the legacy decorative instrument/audio lanes are not yet fully connected.
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
-- Instrument envelopes, velocity editing, note lengths, quantization and broader MIDI editing (basic Standard MIDI import/export is implemented for the current one-bar Piano Roll sketch; imported sharps, note durations and longer arrangements are not yet represented in the grid).
+- Per-note velocity and duration editing, quantization and broader MIDI editing (global Piano Roll velocity and note-gate controls are implemented; imported sharps, per-note durations and longer arrangements are not yet represented in the grid).
 - Per-bus mixer channels, pan and mute are implemented for drums, instruments, imported samples and vocal take playback. Individual track channels, configurable sends, inserts, EQ, compression and automation remain required.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
