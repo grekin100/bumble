@@ -482,7 +482,7 @@ function PatternLibraryWorkspace({presetId,onPreset,onAdd}:{presetId:string;onPr
  const presetFamily=preset?.family??'Sample'
  const presetCharacter=preset?.character??'Your imported sound'
  const noteFor=(degree:number)=>{const scale=[0,2,4,5,7,9,11];const roots=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];const midi=roots.indexOf(key)+scale[degree%7]+Math.floor(degree/7)*12+octave*12;return {midi,label:roots[midi%12]+(Math.floor(midi/12)-1)}}
- const generated=active.steps.map((step,index)=>{const random=Math.abs(Math.sin((variation+1)*127.1+(index+1)*311.7)*43758.5453);const shift=Math.floor((random-Math.floor(random))*7)-3;return (step+shift+16)%16}).sort((a,b)=>a-b)
+ const generated=variation===0?active.steps:active.steps.map((step,index)=>{const random=Math.abs(Math.sin(variation*127.1+(index+1)*311.7)*43758.5453);const shift=Math.floor((random-Math.floor(random))*7)-3;return (step+shift+16)%16}).sort((a,b)=>a-b)
  const degrees=(active as {degrees?:number[]}).degrees??generated.map((_,i)=>i%5)
  const notes=generated.map((step,index)=>({step,...noteFor(degrees[index]??0)}))
  const preview=()=>{
