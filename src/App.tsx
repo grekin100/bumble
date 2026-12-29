@@ -34,6 +34,7 @@ const sounds = [
   { name: 'Halo Strings', category: 'STRINGS', detail: 'Wide cinematic layers', color: 'green' },
   { name: 'Cloud Nine', category: 'PADS', detail: 'Airy texture · slow attack', color: 'blue' },
   { name: 'Glass Bells', category: 'PLUCKS', detail: 'Bright, haunting tones', color: 'pink' },
+  { name: 'Dusty Breaks', category: 'DRUMS', detail: 'Tight punch · textured hats', color: 'orange' },
 ]
 
 function Brand() {
@@ -54,11 +55,6 @@ function App() {
   const [soundCategory, setSoundCategory] = useState('All sounds')
   const [notice, setNotice] = useState('Audio engine is the next milestone')
   const [showNotice, setShowNotice] = useState(true)
-
-  const filteredSounds = useMemo(() => sounds.filter(sound =>
-    (soundCategory === 'All sounds' || sound.category.toLowerCase().includes(soundCategory.toLowerCase())) &&
-    (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
-  ), [search, soundCategory])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -218,6 +214,10 @@ function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:nu
 }
 
 function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void}) {
+  const filteredSounds = useMemo(() => sounds.filter(sound =>
+    (category === 'All sounds' || sound.category.toLowerCase().includes(category.toLowerCase())) &&
+    (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
+  ), [search, category])
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
     <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div></div>
