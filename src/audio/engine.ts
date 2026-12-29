@@ -14,6 +14,7 @@ type AudioEngineState = {
 }
 
 let engine: AudioEngineState | null = null
+const loadedInstrumentSamples = new Map<string, AudioBuffer>()
 
 const defaultPattern: Record<DrumVoice, number[]> = {
   Kick: [0, 8],
@@ -258,11 +259,30 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
   {id:'hollow-lead',name:'Hollow Lead',family:'Lead',character:'Dark, rounded melodic lead',wave:'square',attack:.018,decay:.25,sustain:.58,release:.3,cutoff:1400,resonance:2}
 ]
 
+export async function registerInstrumentSample(id:string, blob:Blob) {
+  const e=getEngine()
+  await resumeAudio()
+  const decoded=await e.context.decodeAudioData(await blob.arrayBuffer())
+  loadedInstrumentSamples.set(id,decoded)
+}
+
 export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48, controls:{brightness?:number;release?:number}={}) {
   await resumeAudio()
   const e=getEngine()
-  const preset=INSTRUMENT_PRESETS.find(item=>item.id===presetId) ?? INSTRUMENT_PRESETS[0]
+  const sampled=loadedInstrumentSamples.get(presetId.startsWith('sample:')?presetId.slice(7):presetId)
   const now=e.context.currentTime
+  if(sampled){
+    const source=e.context.createBufferSource();const amp=e.context.createGain()
+    source.buffer=sampled;source.playbackRate.value=Math.pow(2,(midi-60)/12)
+    const level=Math.max(.01,Math.min(1,velocity))*.24
+    const release=Math.max(.05,Math.min(2.5,controls.release??.35))
+    amp.gain.setValueAtTime(.0001,now);amp.gain.linearRampToValueAtTime(level,now+.008)
+    amp.gain.setTargetAtTime(.0001,now+Math.max(.04,duration),release/4)
+    source.connect(amp);amp.connect(e.master);amp.connect(e.reverbSend)
+    source.start(now);source.stop(now+Math.max(.05,duration)+release*2)
+    return
+  }
+  const preset=INSTRUMENT_PRESETS.find(item=>item.id===presetId) ?? INSTRUMENT_PRESETS[0]
   const frequency=440*Math.pow(2,(midi-69)/12)
   const amp=e.context.createGain()
   const filter=e.context.createBiquadFilter()
