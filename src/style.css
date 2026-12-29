@@ -518,3 +518,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .pattern-arrange-track .arrange-track-lane .arrange-cell{min-height:42px}
 @media(max-width:700px){.pattern-sound-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pattern-sound-card{min-height:136px;padding:11px}.pattern-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pattern-template{min-height:122px;padding:11px}.pattern-browse-button{width:100%}.pattern-mode-switch button{flex:1}}
 @media(max-width:390px){.pattern-sound-grid{grid-template-columns:1fr}.pattern-template-grid{grid-template-columns:1fr}}
+
+
+.pattern-duplicate{margin-top:6px;padding:4px 8px;border:1px solid #3b4c62;border-radius:6px;background:#182534;color:#a9d8f4;font-size:9px}
+.pattern-arrange-track .arrange-track-name{min-width:160px}
+@media(max-width:700px){.pattern-arrange-track .arrange-track-name{min-width:125px}.pattern-arrange-track .arrange-track-lane{min-width:560px}}
