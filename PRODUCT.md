@@ -37,7 +37,7 @@ The sound system must support emotional guitar-led melodic music, dark melodic t
 
 ## Current status
 Implemented instrument milestone:
-- 18 selectable built-in synthesized presets across piano, electric keys, guitar-style plucks, strings, pads, plucks, bass and melodic leads.
+- 38 selectable built-in synthesized presets across piano, electric keys, guitar-style plucks, strings, pads, plucks, bass and melodic leads. The expanded original palette adds FM metallic bells and glass droplets, cassette-worn electric keys, reverse-choir pads, chorus guitar layers, breathy leads, dusty pianos, Reese bass and additional 808 characters.
 - Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset.
 - Piano Roll audition and melody looping use the selected instrument.
 - User-imported audio samples can be loaded as pitched instruments, decoded from the local sample library at app startup, and played across the keyboard with playback-rate transposition from C4. This is a single-sample keyboard instrument, not a multisampled instrument with key zones or velocity layers.
@@ -46,7 +46,7 @@ Implemented instrument milestone:
 - Adjustable swing is persisted and applied to off-beat 16th-note drum steps in both live playback and rendered beat WAV exports.
 - Sound browser accepts multiple local audio imports, stores the original audio blobs in IndexedDB, and provides per-file preview/removal across reloads on the same device.
 - Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; Import validates and restores those settings and patterns. Imported audio binaries are not embedded in the project file because they remain in the device-local sample library.
-- These are synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Sampled instrument packs remain a required quality milestone.
+- The expanded synth engine supports original FM sidebands, detuned unison layers and transient noise shaping for more distinct preset identities. These are still synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Properly licensed sampled instrument packs remain a required quality milestone.
 
 Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
