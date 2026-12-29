@@ -104,7 +104,7 @@ function App() {
             const Icon = item.icon
             return <button key={item.label} className={`nav-item ${workspace === item.label ? 'active' : ''}`} onClick={() => openWorkspace(item.label)}>
               <Icon size={17} strokeWidth={1.8} /><span>{item.label}</span>
-              {item.label === 'Instruments' && <span className="nav-count">18</span>}
+              {item.label === 'Instruments' && <span className="nav-count">{INSTRUMENT_PRESETS.length}</span>}
             </button>
           })}
         </div>)}
