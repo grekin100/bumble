@@ -280,10 +280,11 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
 
 function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
   const [family,setFamily]=useState('All')
+  const [presetSearch,setPresetSearch]=useState('')
   const [samples,setSamples]=useState<StoredSample[]>([])
   useEffect(()=>{let live=true;void listSamples().then(items=>{if(live)setSamples(items)});return()=>{live=false}},[])
   const families=['All','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead']
-  const list=INSTRUMENT_PRESETS.filter(preset=>family==='All'||preset.family===family)
+  const list=INSTRUMENT_PRESETS.filter(preset=>(family==='All'||preset.family===family)&&(preset.name+' '+preset.character+' '+preset.family).toLowerCase().includes(presetSearch.toLowerCase()))
   const active=INSTRUMENT_PRESETS.find(preset=>preset.id===selected)??INSTRUMENT_PRESETS[0]
   const selectedSample=samples.find(sample=>selected===`sample:${sample.id}`)
   const keys=[60,62,64,65,67,69,71,72]
@@ -296,6 +297,7 @@ function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness
     <div className="instrument-macros"><label><span>BRIGHTNESS <strong>{Math.round(brightness*100)}%</strong></span><input type="range" min="0" max="1" step=".01" value={brightness} onChange={e=>onBrightness(Number(e.target.value))}/></label><label><span>RELEASE <strong>{release.toFixed(2)}s</strong></span><input type="range" min=".05" max="2.5" step=".05" value={release} onChange={e=>onRelease(Number(e.target.value))}/></label></div>
     <div className="instrument-keyboard"><div className="instrument-keyboard-label">QUICK PLAY · C MAJOR</div><div className="instrument-keys">{keys.map((note,index)=><button key={note} onClick={()=>void playInstrumentNote(note,selected,.78,.55,{brightness,release})}><span>{['C','D','E','F','G','A','B','C'][index]}</span></button>)}</div></div>
     <div className="instrument-library-head"><div><span className="section-overline">INSTRUMENT LIBRARY</span><h2>{INSTRUMENT_PRESETS.length} built-in presets</h2></div><span className="instrument-library-note">Select a preset to load it into Piano Roll.</span></div>
+    <div className="search-field instrument-search"><Search size={16}/><input value={presetSearch} onChange={event=>setPresetSearch(event.target.value)} placeholder="Search 42 original sounds…" aria-label="Search built-in instruments"/></div>
     <div className="sound-categories instrument-filters">{families.map(item=><button key={item} className={family===item?'chosen':''} onClick={()=>setFamily(item)}>{item}</button>)}</div>
     <div className="instrument-grid">{list.map(preset=><button key={preset.id} className={'instrument-card '+(selected===preset.id?'instrument-selected':'')} onClick={()=>onSelect(preset.id)}>
       <div className={'instrument-card-icon family-'+preset.family.toLowerCase()}><AudioWaveform size={19}/></div><div className="instrument-card-copy"><strong>{preset.name}</strong><span>{preset.family} · {preset.character}</span></div><span className="instrument-load">{selected===preset.id?'LOADED':'LOAD'}</span>
