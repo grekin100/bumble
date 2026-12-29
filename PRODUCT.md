@@ -47,7 +47,7 @@ Implemented instrument milestone:
 - Adjustable swing is persisted and applied to off-beat 16th-note drum steps in both live playback and rendered beat WAV exports.
 - Sound browser accepts multiple local audio imports, stores the original audio blobs in IndexedDB, and provides per-file preview/removal across reloads on the same device.
 - Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; Import validates and restores those settings and patterns. Imported audio binaries are not embedded in the project file because they remain in the device-local sample library.
-- The expanded synth engine supports original FM sidebands, detuned unison layers and transient noise shaping for more distinct preset identities. These are still synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Properly licensed sampled instrument packs remain a required quality milestone.
+- The expanded synth engine supports original FM sidebands, stereo-spread detuned unison layers and transient noise shaping for more distinct preset identities. These are still synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Properly licensed sampled instrument packs remain a required quality milestone.
 
 Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
