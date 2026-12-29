@@ -1,4 +1,4 @@
-export type DrumVoice = 'Kick' | 'Snare' | 'Hat' | 'OpenHat'
+export type DrumVoice = 'Kick' | 'Snare' | 'Hat' | 'OpenHat' | 'Clap' | 'Rim' | 'Perc' | 'Shaker'
 
 type AudioEngineState = {
   context: AudioContext
@@ -26,6 +26,10 @@ const defaultPattern: Record<DrumVoice, number[]> = {
   Snare: [4, 12],
   Hat: [0, 2, 4, 6, 8, 10, 12, 14],
   OpenHat: [7, 15],
+  Clap: [4, 12],
+  Rim: [],
+  Perc: [3, 11],
+  Shaker: [2, 6, 10, 14],
 }
 
 function getEngine(): AudioEngineState {
@@ -100,7 +104,14 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
     osc.connect(amp); amp.connect(getBus('drums')); amp.connect(e.reverbSend); osc.start(now); osc.stop(now + 0.36)
     return
   }
-  const length = e.context.sampleRate * (kind === 'Snare' ? 0.19 : kind === 'OpenHat' ? 0.34 : 0.055)
+  if(kind==='Rim'||kind==='Perc'){
+    const osc=e.context.createOscillator();const amp=e.context.createGain();const filter=e.context.createBiquadFilter()
+    osc.type=kind==='Rim'?'triangle':'sine';osc.frequency.setValueAtTime(kind==='Rim'?1850:520,now);osc.frequency.exponentialRampToValueAtTime(kind==='Rim'?620:145,now+(kind==='Rim'?.045:.14))
+    filter.type='bandpass';filter.frequency.value=kind==='Rim'?1750:760;filter.Q.value=kind==='Rim'?5:1.4
+    const tail=kind==='Rim'?.075:.19;amp.gain.setValueAtTime(level*(kind==='Rim'?.52:.62),now);amp.gain.exponentialRampToValueAtTime(.001,now+tail)
+    osc.connect(filter);filter.connect(amp);amp.connect(getBus('drums'));amp.connect(e.reverbSend);osc.start(now);osc.stop(now+tail+.02);return
+  }
+  const length = e.context.sampleRate * (kind === 'Snare' ? 0.19 : kind === 'OpenHat' ? 0.34 : kind==='Clap' ? .22 : kind==='Shaker' ? .13 : 0.055)
   const buffer = e.context.createBuffer(1, length, e.context.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length)
@@ -108,10 +119,10 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   const filter = e.context.createBiquadFilter()
   const amp = e.context.createGain()
   source.buffer = buffer
-  filter.type = 'highpass'
-  filter.frequency.value = kind === 'Snare' ? 900 : 6500
-  amp.gain.setValueAtTime(level * (kind === 'Snare' ? 0.48 : 0.24), now)
-  amp.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'Snare' ? 0.2 : kind === 'OpenHat' ? 0.34 : 0.06))
+  filter.type = kind==='Clap'?'bandpass':'highpass'
+  filter.frequency.value = kind === 'Snare' ? 900 : kind==='Clap'?1450:kind==='Shaker'?7800:6500
+  amp.gain.setValueAtTime(level * (kind === 'Snare' ? 0.48 : kind==='Clap'?.42:kind==='Shaker'?.19:0.24), now)
+  amp.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'Snare' ? 0.2 : kind === 'OpenHat' ? 0.34 : kind==='Clap'?.22:kind==='Shaker'?.13:0.06))
   source.connect(filter); filter.connect(amp); amp.connect(getBus('drums')); amp.connect(e.reverbSend); amp.connect(e.delaySend)
   source.start(now)
 }
@@ -130,7 +141,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
     while (current.nextStepAt < current.context.currentTime + 0.12) {
       const step = current.step
       if(step===0&&sampleClips?.length){sampleClips.forEach(clip=>{if(clip.bars.includes(barIndex))scheduleSampleClip(clip.sampleId,current.nextStepAt,clip.volume??1,clip.pan??0,clip.muted??false,clip.trimStart??0,clip.trimEnd??1)})}
-      ;(['Kick', 'Snare', 'Hat', 'OpenHat'] as DrumVoice[]).forEach(kind => {
+      ;(['Kick', 'Snare', 'Hat', 'OpenHat', 'Clap', 'Rim', 'Perc', 'Shaker'] as DrumVoice[]).forEach(kind => {
         if (current.pattern[kind].includes(step)) {
           const stepDuration = 60 / current.bpm / 4
           const swungAt = current.nextStepAt + (step % 2 ? stepDuration * Math.max(0, Math.min(.7, swing)) * .5 : 0)
@@ -201,7 +212,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   const noise=noiseBuffer.getChannelData(0)
   for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   const beatTime=60/safeBpm/4
-  for(const kind of ['Kick','Snare','Hat','OpenHat'] as DrumVoice[]) {
+  for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]) {
     for(const step of pattern[kind]) {
       const at=step*beatTime+(step%2?beatTime*Math.max(0,Math.min(.7,swing))*.5:0)
       if(kind==='Kick') {
@@ -247,13 +258,13 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   const noiseBuffer=offline.createBuffer(1,Math.ceil(rate*.4),rate)
   const noise=noiseBuffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   for(let bar=0;bar<16;bar++){
-    for(const kind of ['Kick','Snare','Hat','OpenHat'] as DrumVoice[]){
+    for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]){
       for(const step of pattern[kind]){
         const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
         if(kind==='Kick'){
           const osc=offline.createOscillator();const amp=offline.createGain();osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+.13);amp.gain.setValueAtTime(.82,at);amp.gain.exponentialRampToValueAtTime(.001,at+.34);osc.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(at+.36)
         }else{
-          const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain();source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:6500;const length=kind==='Snare'?.2:kind==='OpenHat'?.34:.06;amp.gain.setValueAtTime(kind==='Snare'?.42:.22,at);amp.gain.exponentialRampToValueAtTime(.001,at+length);source.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(at+length+.01)
+          const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain();source.buffer=noiseBuffer;filter.type=kind==='Clap'?'bandpass':'highpass';filter.frequency.value=kind==='Snare'?900:kind==='Clap'?1450:kind==='Shaker'?7800:6500;const length=kind==='Snare'?.2:kind==='OpenHat'?.34:kind==='Clap'?.22:kind==='Shaker'?.13:.06;amp.gain.setValueAtTime(kind==='Snare'?.42:kind==='Clap'?.38:kind==='Shaker'?.18:.22,at);amp.gain.exponentialRampToValueAtTime(.001,at+length);source.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(at+length+.01)
         }
       }
     }
