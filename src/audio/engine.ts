@@ -132,7 +132,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
   stopTransport()
   const e = getEngine()
   e.bpm = Math.max(40, Math.min(240, bpm))
-  e.pattern = pattern
+  e.pattern = {...defaultPattern,...pattern}
   e.step = 0
   let barIndex=0
   e.nextStepAt = e.context.currentTime + 0.06
@@ -142,7 +142,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
       const step = current.step
       if(step===0&&sampleClips?.length){sampleClips.forEach(clip=>{if(clip.bars.includes(barIndex))scheduleSampleClip(clip.sampleId,current.nextStepAt,clip.volume??1,clip.pan??0,clip.muted??false,clip.trimStart??0,clip.trimEnd??1)})}
       ;(['Kick', 'Snare', 'Hat', 'OpenHat', 'Clap', 'Rim', 'Perc', 'Shaker'] as DrumVoice[]).forEach(kind => {
-        if (current.pattern[kind].includes(step)) {
+        if ((current.pattern[kind]??[]).includes(step)) {
           const stepDuration = 60 / current.bpm / 4
           const swungAt = current.nextStepAt + (step % 2 ? stepDuration * Math.max(0, Math.min(.7, swing)) * .5 : 0)
           void triggerDrum(kind,.85,swungAt)
@@ -213,7 +213,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   const beatTime=60/safeBpm/4
   for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]) {
-    for(const step of pattern[kind]) {
+    for(const step of (pattern[kind]??[])) {
       const at=step*beatTime+(step%2?beatTime*Math.max(0,Math.min(.7,swing))*.5:0)
       if(kind==='Kick') {
         const osc=offline.createOscillator();const amp=offline.createGain()
