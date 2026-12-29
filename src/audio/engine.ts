@@ -302,7 +302,7 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   patternClips?.forEach(clip=>{
     if(clip.bar<0||clip.bar>=16)return
     if(clip.kind==='Drums'){
-      const voices=clip.drumPattern??(clip.drumVoice?{[clip.drumVoice]:clip.drumSteps??[]} as Partial<Record<DrumVoice,number[]>>:{})
+      const voices:Partial<Record<DrumVoice,number[]>>=clip.drumPattern??(clip.drumVoice?{[clip.drumVoice]:clip.drumSteps??[]}:{})
       ;(Object.keys(voices) as DrumVoice[]).forEach(kind=>(voices[kind]??[]).forEach(step=>schedulePatternDrum(kind,clip.bar*barTime+step*stepTime)))
     }else{
       const preset=INSTRUMENT_PRESETS.find(item=>item.id===clip.presetId)??INSTRUMENT_PRESETS[0]
