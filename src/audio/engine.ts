@@ -261,7 +261,6 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
 
 export async function registerInstrumentSample(id:string, blob:Blob) {
   const e=getEngine()
-  await resumeAudio()
   const decoded=await e.context.decodeAudioData(await blob.arrayBuffer())
   loadedInstrumentSamples.set(id,decoded)
 }
