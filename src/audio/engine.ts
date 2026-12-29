@@ -8,6 +8,8 @@ type AudioEngineState = {
   nextStepAt: number
   bpm: number
   pattern: Record<DrumVoice, number[]>
+  reverbSend: GainNode
+  delaySend: GainNode
 }
 
 let engine: AudioEngineState | null = null
@@ -25,7 +27,19 @@ function getEngine(): AudioEngineState {
   const master = context.createGain()
   master.gain.value = 0.72
   master.connect(context.destination)
-  engine = { context, master, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  const reverbSend=context.createGain(); reverbSend.gain.value=.24
+  const convolver=context.createConvolver()
+  const impulse=context.createBuffer(2,Math.floor(context.sampleRate*2.6),context.sampleRate)
+  for(let channel=0;channel<2;channel++){const samples=impulse.getChannelData(channel);for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.pow(1-i/samples.length,2.7)}
+  convolver.buffer=impulse
+  const reverbReturn=context.createGain();reverbReturn.gain.value=.42
+  reverbSend.connect(convolver);convolver.connect(reverbReturn);reverbReturn.connect(master)
+  const delaySend=context.createGain();delaySend.gain.value=.16
+  const delay=context.createDelay(1.5);delay.delayTime.value=.34
+  const feedback=context.createGain();feedback.gain.value=.28
+  const delayReturn=context.createGain();delayReturn.gain.value=.36
+  delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
+  engine = { context, master, reverbSend, delaySend, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
 
@@ -254,6 +268,8 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
   amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),now+preset.attack+preset.decay)
   amp.gain.setTargetAtTime(.0001,now+Math.max(duration,preset.attack+preset.decay),Math.max(.025,preset.release/4))
   filter.connect(amp);amp.connect(e.master)
+  if(preset.family==='Pad'||preset.family==='Strings'||preset.family==='Guitar'||preset.family==='Piano') amp.connect(e.reverbSend)
+  if(preset.family==='Pluck'||preset.family==='Lead'||preset.family==='Keys') amp.connect(e.delaySend)
   const osc=e.context.createOscillator()
   osc.type=preset.wave
   osc.frequency.setValueAtTime(frequency,now)
