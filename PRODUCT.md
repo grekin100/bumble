@@ -42,7 +42,7 @@ Implemented instrument milestone:
 - Piano Roll audition and melody looping use the selected instrument.
 - Shared reverb and delay send paths add space and echoes to instrument voices.
 - Drum sequencer pattern is now shared with the main transport, so Play follows the user's saved 16-step pattern rather than a separate hard-coded groove.
-- Adjustable swing is persisted and applied to off-beat 16th-note drum steps.
+- Adjustable swing is persisted and applied to off-beat 16th-note drum steps in both live playback and rendered beat WAV exports.
 - Sound browser accepts multiple local audio imports, stores the original audio blobs in IndexedDB, and provides per-file preview/removal across reloads on the same device.
 - Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; Import validates and restores those settings and patterns. Imported audio binaries are not embedded in the project file because they remain in the device-local sample library.
 - These are synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Sampled instrument packs remain a required quality milestone.
