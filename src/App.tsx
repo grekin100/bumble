@@ -72,6 +72,7 @@ function App() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
   const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+  const [drumSwing,setDrumSwing] = useLocalState('bumble:drumSwing',0)
 
   useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); setMasterVolume(masterVolume) } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
 
@@ -127,7 +128,7 @@ function App() {
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
-        {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} onTrigger={(voice) => { void triggerDrum(voice) }} />}
+        {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
@@ -139,7 +140,7 @@ function App() {
           <button className="transport-small" aria-label="Stop" disabled={!isPlaying} onClick={() => { stopTransport(); setIsPlaying(false) }} title="Stop playback"><Square size={13} /></button>
           <button className={'transport-play ' + (isPlaying ? 'is-playing' : '')} onClick={() => {
             if (isPlaying) { stopTransport(); setIsPlaying(false); return }
-            void startBeatTransport(tempo, drumPattern).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
+            void startBeatTransport(tempo, drumPattern, undefined, drumSwing).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
           }} aria-label={isPlaying ? "Pause" : "Play"}><span /></button>
           <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
@@ -294,12 +295,13 @@ function PianoWorkspace({onNote,tempo,presetId,brightness,release}:{onNote:(midi
   </div>
 }
 
-function BeatWorkspace({onTrigger,tempo,steps,setSteps}:{onTrigger:(voice:DrumVoice)=>void;tempo:number;steps:Record<DrumVoice,number[]>;setSteps:(value:Record<DrumVoice,number[]>|((old:Record<DrumVoice,number[]>)=>Record<DrumVoice,number[]>))=>void}) {
+function BeatWorkspace({onTrigger,tempo,steps,setSteps,swing,setSwing}:{onTrigger:(voice:DrumVoice)=>void;tempo:number;steps:Record<DrumVoice,number[]>;setSteps:(value:Record<DrumVoice,number[]>|((old:Record<DrumVoice,number[]>)=>Record<DrumVoice,number[]>))=>void;swing:number;setSwing:(value:number)=>void}) {
   const [exporting,setExporting]=useState(false)
   const lanes=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
     <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar · {tempo} BPM</span></div><div className="toolbar-group"><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button><button className="outline-button" disabled={exporting} onClick={async()=>{setExporting(true);try{const blob=await renderBeatPatternWav(tempo,steps as Record<DrumVoice,number[]>);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bumble-beat-pattern.wav';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500)}catch{window.alert('WAV export failed in this browser.')}finally{setExporting(false)}}}>{exporting?'Rendering…':'Export WAV'}</button></div></div>
+    <div className="swing-control"><label htmlFor="bumble-swing">SWING <strong>{Math.round(swing*100)}%</strong></label><input id="bumble-swing" aria-label="Drum swing" type="range" min="0" max=".7" step=".01" value={swing} onChange={event=>setSwing(Number(event.target.value))}/><span>Moves off-beat 16ths later for a looser groove.</span></div>
     <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${steps[lane].includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''}`} onClick={()=>{setSteps(old=>({...old,[lane]:old[lane].includes(i)?old[lane].filter(x=>x!==i):[...old[lane],i]})); onTrigger(lane as DrumVoice)}} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
     <div className="feature-note"><Drum size={18}/><div><strong>Live drum voices are active</strong><span>Tap any step to audition its kick, snare or hat voice. Press Play in the transport to hear the built-in one-bar groove.</span></div></div>
   </div>
