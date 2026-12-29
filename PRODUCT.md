@@ -36,4 +36,22 @@ The sound system must support emotional guitar-led melodic music, dark melodic t
 - Keep audio, project and UI layers separated so a future desktop wrapper or native engine can reuse project formats.
 
 ## Current status
-Milestone 1: responsive web studio shell and workspace navigation. Production audio, instruments, recording, persistence and export are future milestones and must not be represented as working until implemented and tested.
+Implemented foundations:
+- Responsive PWA studio shell and workspace navigation.
+- Web Audio synth voices for note audition, drum voices and a looping one-bar drum transport.
+- Piano-roll note sketch with audible note preview and looping melody playback.
+- Sound browser audition previews using built-in synth timbres (not yet a production sample library).
+- Editable arrangement clip blocks and add-track interaction.
+- Local browser persistence for project name, tempo, mood, piano notes, drum pattern and arrangement.
+- Microphone recording through MediaRecorder, with WAV conversion/download where the browser supports decoding.
+- Master output gain control connected to the Web Audio master bus.
+
+Still required before calling BUMBLE a complete DAW:
+- Full multi-track audio/MIDI timeline with clip move, trim, split, automation and song-wide playback.
+- Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
+- Instrument envelopes, velocity editing, note lengths, quantization, swing and MIDI import/export.
+- Individual mixer channels, pan, sends, buses, inserts and built-in effects.
+- Mastering chain, loudness analysis, MP3 export and reliable full-project render.
+- IndexedDB project files, project save/open management, backups and cross-device sync.
+
+Do not represent roadmap items as complete. Validate each build and test audio behavior in target browsers before release.
