@@ -135,3 +135,9 @@ export async function startMelodyLoop(notes: number[], bpm: number) {
     index = (index + 1) % sequence.length
   }, stepMs)
 }
+
+export function setMasterVolume(value: number) {
+  const e = getEngine()
+  const normalized = Math.max(0, Math.min(1, value))
+  e.master.gain.setTargetAtTime(normalized, e.context.currentTime, 0.025)
+}
