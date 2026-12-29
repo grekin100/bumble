@@ -79,8 +79,7 @@ function App() {
         </div>)}
       </div>
       <div className="sidebar-bottom">
-        <div className="storage-line"><span>LOCAL WORKSPACE</span><span>READY</span></div>
-        <div className="storage-track"><span /></div>
+        <div className="storage-line"><span>PROJECT SAVE</span><span>COMING NEXT</span></div>
         <button className="nav-item muted" onClick={() => setNotice("Studio preferences are planned for a later milestone")}><Settings2 size={17} /><span>Preferences</span></button>
         <button className="nav-item muted" onClick={() => setNotice("Help and keyboard shortcuts will be added as the workspaces mature")}><CircleHelp size={17} /><span>Help & shortcuts</span></button>
         <div className="profile-row"><div className="avatar">B</div><div><strong>BUMBLE Studio</strong><span>Personal workspace</span></div><MoreHorizontal size={17} /></div>
@@ -92,7 +91,7 @@ function App() {
         <div className="mobile-brand"><Brand /></div>
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{workspace}</strong></div>
         <div className="topbar-actions">
-          <div className="save-state"><span className="save-dot" />Local session</div>
+          <div className="save-state"><span className="save-dot" />Unsaved draft</div>
           <button className="icon-button" aria-label="Help" onClick={() => setNotice("Help and keyboard shortcuts will be added as the workspaces mature")}><CircleHelp size={17} /></button>
           <button className="share-button" onClick={() => setNotice('Project export will be added with the audio engine')}>Export <ChevronDown size={14} /></button>
         </div>
