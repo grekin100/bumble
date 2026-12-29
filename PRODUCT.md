@@ -50,7 +50,9 @@ Implemented instrument milestone:
 
 Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
-- Web Audio synth voices for note audition, drum voices and a looping one-bar drum transport.
+- Web Audio synth voices for note audition, drum voices and a shared song transport that schedules drums and Piano Roll MIDI together against the audio clock.
+- Independent stereo mixer buses for drums, instruments, imported samples and recorded vocal takes, each with persisted volume, pan and mute controls.
+- Arrangement sample lanes backed by the local sample library; sample clips can be placed on a 16-bar lane and are triggered by the shared multi-bar transport.
 - Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
 - Piano Roll can export the current note sketch as a Standard MIDI file with session tempo and 16th-step note timing, and import Standard MIDI files with tempo recovery and natural-note placement into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
@@ -60,10 +62,10 @@ Implemented foundations:
 - Master output gain control connected to the Web Audio master bus.
 
 Still required before calling BUMBLE a complete DAW:
-- Full multi-track audio/MIDI timeline with clip move, trim, split, automation and song-wide playback.
+- Full multi-track audio/MIDI timeline with clip move, trim, split, automation, independent per-track processing and song-wide export. Current shared transport plays the drum pattern, one Piano Roll MIDI pattern and sample-library clips on the 16-bar arrangement lanes; the legacy decorative instrument/audio lanes are not yet fully connected.
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
 - Instrument envelopes, velocity editing, note lengths, quantization and broader MIDI editing (basic Standard MIDI import/export is implemented for the current one-bar Piano Roll sketch; imported sharps, note durations and longer arrangements are not yet represented in the grid).
-- Individual mixer channels, pan, sends, buses, inserts and built-in effects.
+- Per-bus mixer channels, pan and mute are implemented for drums, instruments, imported samples and vocal take playback. Individual track channels, configurable sends, inserts, EQ, compression and automation remain required.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
 
