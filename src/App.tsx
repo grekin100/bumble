@@ -8,7 +8,7 @@ import {
   Sparkles, Square, WandSparkles, Waves, X
 } from 'lucide-react'
 
-type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Instruments' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
+type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Instruments' | 'Pattern Library' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
 type IconType = typeof AudioLines
 
 const nav: { label: Workspace; icon: IconType; group: string }[] = [
@@ -16,6 +16,7 @@ const nav: { label: Workspace; icon: IconType; group: string }[] = [
   { label: 'Arrange', icon: ListMusic, group: 'CREATE' },
   { label: 'Sounds', icon: Library, group: 'CREATE' },
   { label: 'Instruments', icon: Music2, group: 'CREATE' },
+  { label: 'Pattern Library', icon: Sparkles, group: 'CREATE' },
   { label: 'Piano Roll', icon: Music2, group: 'EDIT' },
   { label: 'Beat Maker', icon: Drum, group: 'EDIT' },
   { label: 'Record', icon: Mic2, group: 'PRODUCE' },
@@ -138,6 +139,7 @@ function App() {
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} pattern={drumPattern} swing={drumSwing} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} effects={effectSends} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
+        {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} drumSteps={drumPattern} setDrumSteps={setDrumPattern} onNotice={setNotice} />}
         {workspace === 'Piano Roll' && <PianoWorkspace transportStep={transportStep} tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} onVelocity={setPianoVelocity} onGate={setPianoGate} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,pianoVelocity,pianoGate*(60/tempo/4),{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace transportStep={transportStep} tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
@@ -411,6 +413,65 @@ function BeatWorkspace({onTrigger,tempo,steps,setSteps,swing,setSwing,transportS
     <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${(steps[lane]??[]).includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''} ${transportStep===i?'playhead-cell':''}`} onClick={()=>{setSteps(old=>({...old,[lane]:(old[lane]??[]).includes(i)?(old[lane]??[]).filter(x=>x!==i):[...(old[lane]??[]),i]})); onTrigger(lane as DrumVoice)}} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
     <div className="feature-note"><Drum size={18}/><div><strong>Live drum voices are active</strong><span>Tap any step to audition kick, snare, hats, clap, rim, tuned percussion and shaker voices. Press Play in the transport to hear the expanded one-bar kit.</span></div></div>
   </div>
+}
+
+
+type PatternKind = 'Melody' | 'Drums'
+const PATTERN_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+const PATTERN_SCALE = [0,2,4,5,7,9,11]
+const PATTERN_TEMPLATES = [
+{id:'slow',name:'Slow emotional arpeggio',kind:'Melody',steps:[0,4,7,10,12,15],degrees:[0,2,4,2,1,4],detail:'Spacious notes with room for a vocal.'},
+{id:'rolling',name:'Rolling arpeggio',kind:'Melody',steps:[0,2,4,6,8,10,12,14],degrees:[0,2,4,5,4,2,1,2],detail:'Even eighth-note movement.'},
+{id:'broken',name:'Broken chord pulse',kind:'Melody',steps:[0,3,6,8,11,14],degrees:[0,2,4,1,3,5],detail:'Syncopated chord-tone movement.'},
+{id:'late',name:'Late-night melody',kind:'Melody',steps:[0,5,7,11,14],degrees:[4,2,1,2,0],detail:'Sparse descending emotional phrasing.'},
+{id:'triplet',name:'Triplet-inspired flow',kind:'Melody',steps:[0,3,5,8,11,13],degrees:[0,2,4,3,2,1],detail:'Rolling, lilting phrase.'},
+{id:'pad',name:'Wide pad changes',kind:'Melody',steps:[0,4,8,12],degrees:[0,2,4,1],detail:'Long chord anchors for atmosphere.'},
+{id:'pluck',name:'Staccato plucks',kind:'Melody',steps:[0,2,5,7,10,12,15],degrees:[0,4,2,5,4,2,1],detail:'Short, playful pluck movement.'},
+{id:'bass',name:'808 bass phrase',kind:'Melody',steps:[0,6,8,11,14],degrees:[0,0,3,4,2],detail:'Root-led bass phrase with space.'},
+{id:'four',name:'Four on the floor',kind:'Drums',steps:[0,4,8,12],detail:'Steady kick foundation.'},
+{id:'half',name:'Half-time trap',kind:'Drums',steps:[0,10],detail:'Heavy half-time kick placement.'},
+{id:'sync',name:'Syncopated bounce',kind:'Drums',steps:[0,3,7,10,14],detail:'Off-beat movement and bounce.'},
+{id:'backbeat',name:'Classic backbeat',kind:'Drums',steps:[4,12],detail:'Strong second and fourth beat accents.'},
+{id:'eighth',name:'Straight eighth hats',kind:'Drums',steps:[0,2,4,6,8,10,12,14],detail:'Consistent closed-hat pulse.'},
+{id:'sixteenth',name:'Sixteenth hat roll',kind:'Drums',steps:Array.from({length:16},(_,i)=>i),detail:'Continuous sixteenth-note energy.'},
+{id:'skip',name:'Skipped hats',kind:'Drums',steps:[0,2,5,6,8,11,12,15],detail:'Broken hats with gaps.'},
+{id:'open',name:'Offbeat open hats',kind:'Drums',steps:[2,6,10,14],detail:'Open hat accents between kicks.'},
+{id:'perc',name:'Syncopated percussion',kind:'Drums',steps:[3,7,11,15],detail:'Light percussion between main hits.'}
+]
+const PATTERN_DRUMS:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
+function PatternLibraryWorkspace({presetId,onPreset,drumSteps,setDrumSteps,onNotice}:{presetId:string;onPreset:(id:string)=>void;drumSteps:Record<DrumVoice,number[]>;setDrumSteps:(value:Record<DrumVoice,number[]>)=>void;onNotice:(message:string)=>void}) {
+ const [kind,setKind]=useState<PatternKind>('Melody')
+ const [target,setTarget]=useState('All instruments')
+ const [template,setTemplate]=useState('slow')
+ const [key,setKey]=useState('C')
+ const [octave,setOctave]=useState(4)
+ const [variation,setVariation]=useState(0)
+ const items=PATTERN_TEMPLATES.filter(item=>item.kind===kind)
+ const active=PATTERN_TEMPLATES.find(item=>item.id===template)??items[0]
+ const noteFor=(degree:number)=>{const midi=PATTERN_NOTES.indexOf(key)+PATTERN_SCALE[degree%7]+Math.floor(degree/7)*12+octave*12;return PATTERN_NOTES[midi%12]+(Math.floor(midi/12)-1)}
+ const notes=active.steps.map((step,index)=>noteFor(active.degrees?.[index]??0)+'-'+step)
+ const apply=()=>{
+  if(kind==='Drums'){
+   if(target==='All instruments')setDrumSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15],Clap:[4,12],Rim:[],Perc:[3,11],Shaker:[2,6,10,14]})
+   else setDrumSteps({...drumSteps,[target as DrumVoice]:active.steps})
+   onNotice('Loaded '+active.name+(target==='All instruments'?' full kit pattern':' into '+target)+'.')
+  }else{
+   localStorage.setItem('bumble:pianoNotes',JSON.stringify(notes));localStorage.setItem('bumble:pianoNoteParams','{}')
+   window.dispatchEvent(new Event('bumble:sync-local-state'))
+   onNotice('Loaded '+active.name+' in '+key+' at octave '+octave+'. Open Piano Roll to edit.')
+  }
+ }
+ return <div className="workspace-page pattern-library-page">
+  <WorkspaceTitle eyebrow="RHYTHM & PHRASE LIBRARY" title="Find your pattern." subtitle="Every sound gets a vocabulary of rhythms. Choose the sound, change its key or pitch, preview a pattern and load it into your session."/>
+  <div className="instrument-feature"><div className="instrument-feature-copy"><span className="section-overline">PATTERN BUILDER</span><h2>{kind==='Melody'?(INSTRUMENT_PRESETS.find(p=>p.id===presetId)?.name??'Selected instrument'):'Drum & percussion patterns'}</h2><p>{kind==='Melody'?'Patterns for melodies, chords, arpeggios and bass phrases.':'Separate rhythm templates for all eight drum voices.'}</p><span className="instrument-family">{kind==='Melody'?'MELODIC · KEY & PITCH':'PERCUSSION · 16-STEP GRID'}</span></div><div className="instrument-feature-actions"><button className={kind==='Melody'?'tool-active':''} onClick={()=>{setKind('Melody');setTemplate('slow');setTarget('All instruments')}}>Melodic sounds</button><button className={kind==='Drums'?'tool-active':''} onClick={()=>{setKind('Drums');setTemplate('four');setTarget('All instruments')}}>Drums & percussion</button></div></div>
+  <div className="pattern-controls">
+   {kind==='Melody'?<><label>INSTRUMENT<select value={presetId} onChange={e=>onPreset(e.target.value)}>{INSTRUMENT_PRESETS.map(p=><option key={p.id} value={p.id}>{p.name} · {p.family}</option>)}</select></label><label>KEY<select value={key} onChange={e=>setKey(e.target.value)}>{PATTERN_NOTES.filter(n=>!n.includes('#')).map(n=><option key={n}>{n}</option>)}</select></label><label>PITCH / OCTAVE<select value={octave} onChange={e=>setOctave(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>C{n}</option>)}</select></label></>:<label>DRUM VOICE<select value={target} onChange={e=>setTarget(e.target.value)}>{['All instruments',...PATTERN_DRUMS].map(n=><option key={n}>{n}</option>)}</select></label>}
+  </div>
+  <div className="instrument-library-head"><div><span className="section-overline">READY-MADE RHYTHMS</span><h2>{items.length} templates</h2></div><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Generate variation ↗</button></div>
+  <div className="pattern-template-grid">{items.map(item=><button key={item.id} className={'pattern-template '+(template===item.id?'instrument-selected':'')} onClick={()=>setTemplate(item.id)}><strong>{item.name}</strong><span>{item.detail}</span><small>{item.steps.length} hits · 1 bar</small></button>)}</div>
+  <div className="pattern-preview-panel"><div className="instrument-library-head"><div><span className="section-overline">PATTERN PREVIEW</span><h2>{active.name}</h2></div><span className="instrument-library-note">{kind==='Melody'?key+' · octave '+octave:'16 steps · '+target}</span></div><div className="pattern-step-preview">{Array.from({length:16},(_,i)=><div key={i} className={'pattern-preview-step '+(active.steps.includes(i)?'active':'')}><span>{i+1}</span><i/></div>)}</div>{kind==='Melody'&&<div className="pattern-note-preview">{active.steps.map((step,i)=><span key={step}>{noteFor(active.degrees?.[i]??0)}</span>)}</div>}<div className="instrument-feature-actions"><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Next rhythm</button><button className="tool-active" onClick={apply}>Load into {kind==='Melody'?'Piano Roll':'Beat Maker'}</button></div></div>
+  <div className="feature-note"><Sparkles size={18}/><div><strong>Templates are starting points, not limits</strong><span>Patterns transpose across keys and octaves. Each drum voice can be programmed independently. Curated patterns plus variations give you a growing library; no finite preset list can contain every rhythm that can be invented.</span></div></div>
+ </div>
 }
 
 function WorkspaceTitle({eyebrow,title,subtitle}:{eyebrow:string;title:string;subtitle:string}) {
