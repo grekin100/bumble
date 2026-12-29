@@ -34,4 +34,4 @@ Use a modern, legible sans-serif UI family. Studio labels are compact and tracke
 Portrait prioritizes one-column flow and bottom navigation. Wide layouts use a side rail and multi-column work surfaces. Avoid clipped controls, hidden primary actions and horizontal page overflow.
 
 ## Current implementation note
-The project is a Vite/React TypeScript PWA. The first web milestone is a responsive studio shell; audio playback, recording, instruments, effects, persistence and export are not yet implemented.
+The project is a Vite/React TypeScript PWA. The current build includes a browser Web Audio synth/drum foundation, audible piano-roll notes, a looping drum groove, sound audition and imported-sample preview, editable arrangement blocks, local persistence for core session data, microphone take recording with WAV conversion, master output gain and one-bar drum-pattern WAV rendering. These are early production foundations, not a complete DAW. Full multitrack song playback, real sampled instruments, advanced editing, channel mixer/effects, mastering and full project management remain in progress.
