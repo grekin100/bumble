@@ -259,6 +259,8 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
   {id:'hollow-lead',name:'Hollow Lead',family:'Lead',character:'Dark, rounded melodic lead',wave:'square',attack:.018,decay:.25,sustain:.58,release:.3,cutoff:1400,resonance:2}
 ]
 
+export function unregisterInstrumentSample(id:string) { loadedInstrumentSamples.delete(id) }
+
 export async function registerInstrumentSample(id:string, blob:Blob) {
   const e=getEngine()
   const decoded=await e.context.decodeAudioData(await blob.arrayBuffer())
