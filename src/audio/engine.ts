@@ -79,10 +79,10 @@ export async function playNote(midi: number, duration = 0.32, velocity = 0.72, w
   voice(waveform, frequency, now, duration, Math.max(0.02, Math.min(1, velocity)) * 0.24)
 }
 
-export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
+export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?:number) {
   await resumeAudio()
   const e = getEngine()
-  const now = e.context.currentTime
+  const now = Math.max(e.context.currentTime,scheduledAt??e.context.currentTime)
   const level = Math.max(0.05, Math.min(1, velocity))
   if (kind === 'Kick') {
     const osc = e.context.createOscillator()
@@ -111,7 +111,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number}) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
@@ -127,10 +127,10 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
         if (current.pattern[kind].includes(step)) {
           const stepDuration = 60 / current.bpm / 4
           const swungAt = current.nextStepAt + (step % 2 ? stepDuration * Math.max(0, Math.min(.7, swing)) * .5 : 0)
-          const delay = Math.max(0, swungAt - current.context.currentTime)
-          window.setTimeout(() => { void triggerDrum(kind) }, delay * 1000)
+          void triggerDrum(kind,.85,swungAt)
         }
       })
+      if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step)void playInstrumentNote(midi,melody.presetId,.72,.48,{brightness:melody.brightness,release:melody.release},current.nextStepAt)})}
       onStep?.(step)
       current.step = (step + 1) % 16
       current.nextStepAt += 60 / current.bpm / 4
@@ -271,11 +271,11 @@ export async function registerInstrumentSample(id:string, blob:Blob) {
   loadedInstrumentSamples.set(id,decoded)
 }
 
-export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48, controls:{brightness?:number;release?:number}={}) {
+export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48, controls:{brightness?:number;release?:number}={}, scheduledAt?:number) {
   await resumeAudio()
   const e=getEngine()
   const sampled=loadedInstrumentSamples.get(presetId.startsWith('sample:')?presetId.slice(7):presetId)
-  const now=e.context.currentTime
+  const now=Math.max(e.context.currentTime,scheduledAt??e.context.currentTime)
   if(sampled){
     const source=e.context.createBufferSource();const amp=e.context.createGain()
     source.buffer=sampled;source.playbackRate.value=Math.pow(2,(midi-60)/12)
