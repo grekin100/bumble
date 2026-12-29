@@ -1,10 +1,10 @@
 # BUMBLE — Product brief
 
 ## Product
-BUMBLE is a touch-first digital audio workstation (DAW), built Android-first and designed to expand to desktop.
+BUMBLE is a browser-based digital audio workstation (DAW), delivered as an installable Progressive Web App (PWA). It is mobile-first, works in Android browsers and desktop browsers, and is designed to feel like one integrated music studio.
 
-## Who it serves
-Independent musicians and beatmakers who want to create complete instrumentals and songs on a phone without being boxed into one genre.
+## Audience
+Independent musicians and beatmakers creating complete instrumentals and songs on phones, tablets and desktop computers.
 
 ## Core jobs
 - Start a project quickly and capture a musical idea.
@@ -17,12 +17,7 @@ Independent musicians and beatmakers who want to create complete instrumentals a
 - Master and export finished audio.
 
 ## Creative range
-The instrument and effect library must support:
-1. Emotional, guitar-led melodic music.
-2. Dark melodic trap.
-3. Dreamy melodic rap.
-
-These are starting points, not separate modes or restrictions.
+The sound system must support emotional guitar-led melodic music, dark melodic trap, and dreamy melodic rap. These are starting points, not separate modes or restrictions.
 
 ## Product principles
 - Portrait is optimized for quick creation; landscape reveals the full production surface.
@@ -31,12 +26,14 @@ These are starting points, not separate modes or restrictions.
 - Built-in instruments and effects are the dependable baseline.
 - Clearly distinguish working audio features from planned interface surfaces.
 - Use original or properly licensed sounds suitable for commercial exports.
+- Treat touch, mouse and keyboard as first-class input methods.
 
 ## Platform and engineering
-- Native Android interface using Kotlin and Jetpack Compose.
-- Shared native audio engine planned in C++.
-- Android low-latency audio path planned with Oboe/AAudio.
-- Desktop support comes after the Android workflow and project format stabilize.
+- React, TypeScript and Vite for the web application.
+- Installable PWA with offline app-shell support.
+- Web Audio API for the initial browser audio engine; AudioWorklet for time-critical processing.
+- IndexedDB for local projects, presets and user-imported assets.
+- Keep audio, project and UI layers separated so a future desktop wrapper or native engine can reuse project formats.
 
 ## Current status
-Milestone 1: native application shell and responsive workspace navigation. No production audio engine is implemented yet.
+Milestone 1: responsive web studio shell and workspace navigation. Production audio, instruments, recording, persistence and export are future milestones and must not be represented as working until implemented and tested.
