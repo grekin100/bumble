@@ -155,14 +155,14 @@ export function stopTransport() {
   engine.clipSources.forEach(source=>{try{source.stop()}catch{/* source may have ended */}});engine.clipSources=[]
 }
 
-export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand', controls:{brightness?:number;release?:number;velocity?:number;duration?:number}={}, noteSteps:number[] = []) {
+export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand', controls:{brightness?:number;release?:number;velocity?:number;duration?:number;noteVelocities?:number[];noteGates?:number[]}={}, noteSteps:number[] = []) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
   const sequence = notes.length ? notes : [60, 64, 67, 64]
   const positions = sequence.map((_,index)=>Math.max(0,Math.min(15,Math.floor(noteSteps[index]??index))))
   const stepMs = (60 / Math.max(40, Math.min(240, bpm)) / 4) * 1000
-  const playStep = (step:number) => sequence.forEach((midi,index)=>{if(positions[index]===step)void playInstrumentNote(midi,presetId,controls.velocity??.72,controls.duration??.48,controls)})
+  const playStep = (step:number) => sequence.forEach((midi,index)=>{if(positions[index]===step){const baseStep=60/Math.max(40,Math.min(240,bpm))/4;const noteVelocity=controls.noteVelocities?.[index]??controls.velocity??.72;const noteDuration=baseStep*(controls.noteGates?.[index]??(controls.duration??.48)/baseStep);void playInstrumentNote(midi,presetId,noteVelocity,noteDuration,controls)}})
   let step = 0
   playStep(step)
   e.timer = window.setInterval(() => { step=(step+1)%16;playStep(step) }, stepMs)
