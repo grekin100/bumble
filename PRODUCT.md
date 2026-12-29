@@ -44,7 +44,7 @@ Implemented instrument milestone:
 - Drum sequencer pattern is now shared with the main transport, so Play follows the user's saved 16-step pattern rather than a separate hard-coded groove.
 - Adjustable swing is persisted and applied to off-beat 16th-note drum steps.
 - Sound browser accepts multiple local audio imports, stores the original audio blobs in IndexedDB, and provides per-file preview/removal across reloads on the same device.
-- Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; imported audio binaries are not embedded.
+- Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; Import validates and restores those settings and patterns. Imported audio binaries are not embedded in the project file because they remain in the device-local sample library.
 - These are synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Sampled instrument packs remain a required quality milestone.
 
 Implemented foundations:
@@ -63,6 +63,6 @@ Still required before calling BUMBLE a complete DAW:
 - Instrument envelopes, velocity editing, note lengths, quantization and MIDI import/export.
 - Individual mixer channels, pan, sends, buses, inserts and built-in effects.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
-- Full IndexedDB project files and project open/restore management, backups and cross-device sync (the sample library already uses IndexedDB).
+- Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
 
 Do not represent roadmap items as complete. Validate each build and test audio behavior in target browsers before release.
