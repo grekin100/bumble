@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Icon
@@ -143,7 +143,7 @@ private fun WorkspaceContent(tab: StudioTab, landscape: Boolean) {
 @Composable
 private fun StudioHome(landscape: Boolean) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxSize().then(if (landscape) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -225,11 +225,9 @@ private fun ArrangementPanel(modifier: Modifier = Modifier) {
         TrackLane("MELODY", Cyan, listOf(0, 1, 3, 4, 6))
         TrackLane("808 BASS", Color(0xFFFF9B75), listOf(0, 1, 2, 4, 5, 7))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(Violet), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play preview", tint = Ink, modifier = Modifier.size(19.dp))
-            }
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Cyan))
             Spacer(Modifier.width(9.dp))
-            Text("Arrangement preview", color = Soft, fontSize = 9.sp)
+            Text("Session layout • preview only", color = Soft, fontSize = 9.sp)
             Spacer(Modifier.weight(1f))
             Text("3 TRACKS", color = Soft, fontSize = 8.sp, letterSpacing = 1.sp)
         }
