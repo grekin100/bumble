@@ -137,7 +137,8 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
         }
       })
       if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step)void playInstrumentNote(midi,melody.presetId,melody.velocity??.72,melody.duration??.48,{brightness:melody.brightness,release:melody.release},current.nextStepAt)})}
-      onStep?.(step)
+      const uiDelay=Math.max(0,(current.nextStepAt-current.context.currentTime)*1000)
+      window.setTimeout(()=>onStep?.(step),uiDelay)
       current.step = (step + 1) % 16
       if(current.step===0)barIndex=(barIndex+1)%16
       current.nextStepAt += 60 / current.bpm / 4
