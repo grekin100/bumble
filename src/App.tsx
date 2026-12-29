@@ -91,7 +91,7 @@ function App() {
             const Icon = item.icon
             return <button key={item.label} className={`nav-item ${workspace === item.label ? 'active' : ''}`} onClick={() => openWorkspace(item.label)}>
               <Icon size={17} strokeWidth={1.8} /><span>{item.label}</span>
-              {item.label === 'Sounds' && <span className="nav-count">06</span>}
+              {item.label === 'Instruments' && <span className="nav-count">18</span>}
             </button>
           })}
         </div>)}
@@ -243,7 +243,7 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
     (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
   ), [search, category])
   return <div className="workspace-page">
-    <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
+    <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="Browse textures and imported samples, then open Instruments for playable presets built around our melodic-rap and trap sound palette." />
     <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><label className="import-sample">Import audio<input type="file" accept="audio/*" onChange={event=>{const file=event.target.files?.[0];if(file){setImportedSamples(old=>[file.name,...old]);void playAudioFile(file).catch(()=>{});event.target.value=''}}}/></label></div>{importedSamples.length>0&&<div className="imported-samples"><strong>Imported this session</strong>{importedSamples.map((name,index)=><button key={name+index} onClick={()=>setImportedSamples(old=>old.filter((_,i)=>i!==index))}>{name} <span>×</span></button>)}</div>}
     <div className="sound-categories">{['All sounds','GUITAR','KEYS','BASS','DRUMS','PADS','STRINGS','PLUCKS'].map(c=><button className={category===c?'chosen':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
     <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>{setSelectedSound(sound.name); onPreview(sound.category)}}>
