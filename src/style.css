@@ -411,6 +411,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 
 .import-sample { display: inline-flex; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid #554a79; border-radius: 8px; color: #d8ceff; background: #252039; font-size: 10px; cursor: pointer; }
 .import-sample input { display: none; }
+
+.imported-sample-row{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#151b29}
+.imported-sample-row>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.imported-sample-row>span strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.imported-sample-row>span small{color:var(--muted);font-size:9px}
+.imported-sample-row button{flex:0 0 auto;padding:6px 9px;border:1px solid #39435a;border-radius:7px;background:#20283a;color:#e8eaf1;font-size:10px}
+.imported-sample-row button:last-child{color:#ffadad;padding-inline:8px}
+@media(max-width:600px){.imported-sample-row{gap:6px;padding:8px}.imported-sample-row button{padding:7px 8px}.imported-sample-row>span strong{max-width:135px}}
 .imported-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: -2px 0 14px; }
 .imported-samples strong { margin-right: 5px; color: #9aa5b8; font-size: 9px; }
 .imported-samples button { padding: 6px 9px; border: 1px solid #354057; border-radius: 6px; color: #d5d9e4; background: #161d2b; font-size: 9px; }
