@@ -13,6 +13,7 @@ type AudioEngineState = {
   fileSource: AudioBufferSourceNode | null
   buses: Record<string, GainNode>
   panners: Record<string, StereoPannerNode>
+  clipSources: AudioBufferSourceNode[]
 }
 
 let engine: AudioEngineState | null = null
@@ -44,7 +45,7 @@ function getEngine(): AudioEngineState {
   const delayReturn=context.createGain();delayReturn.gain.value=.36
   delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
   const buses:Record<string,GainNode>={};const panners:Record<string,StereoPannerNode>={};for(const name of ['drums','instruments','samples','vocals']){const gain=context.createGain();const pan=context.createStereoPanner();gain.gain.value=1;pan.pan.value=0;gain.connect(pan);pan.connect(master);buses[name]=gain;panners[name]=pan}
-  engine = { context, master, reverbSend, delaySend, fileSource: null, buses, panners, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  engine = { context, master, reverbSend, delaySend, fileSource: null, buses, panners, clipSources: [], timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
 
@@ -111,18 +112,20 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number}) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number}, sampleClips?:{sampleId:string;bars:number[]}[]) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
   e.bpm = Math.max(40, Math.min(240, bpm))
   e.pattern = pattern
   e.step = 0
+  let barIndex=0
   e.nextStepAt = e.context.currentTime + 0.06
   const schedule = () => {
     const current = getEngine()
     while (current.nextStepAt < current.context.currentTime + 0.12) {
       const step = current.step
+      if(step===0&&sampleClips?.length){sampleClips.forEach(clip=>{if(clip.bars.includes(barIndex))scheduleSampleClip(clip.sampleId,current.nextStepAt)})}
       ;(['Kick', 'Snare', 'Hat', 'OpenHat'] as DrumVoice[]).forEach(kind => {
         if (current.pattern[kind].includes(step)) {
           const stepDuration = 60 / current.bpm / 4
@@ -133,6 +136,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
       if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step)void playInstrumentNote(midi,melody.presetId,.72,.48,{brightness:melody.brightness,release:melody.release},current.nextStepAt)})}
       onStep?.(step)
       current.step = (step + 1) % 16
+      if(current.step===0)barIndex=(barIndex+1)%16
       current.nextStepAt += 60 / current.bpm / 4
     }
   }
@@ -144,6 +148,7 @@ export function stopTransport() {
   if (engine.timer !== null) window.clearInterval(engine.timer)
   engine.timer = null
   if (engine.fileSource) { try { engine.fileSource.stop() } catch { /* source may have ended */ }; engine.fileSource = null }
+  engine.clipSources.forEach(source=>{try{source.stop()}catch{/* source may have ended */}});engine.clipSources=[]
 }
 
 export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand', controls:{brightness?:number;release?:number}={}, noteSteps:number[] = []) {
@@ -264,6 +269,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
 ]
 
 export function unregisterInstrumentSample(id:string) { loadedInstrumentSamples.delete(id) }
+function scheduleSampleClip(id:string,when:number){const buffer=loadedInstrumentSamples.get(id);if(!buffer)return;const e=getEngine();const source=e.context.createBufferSource();source.buffer=buffer;source.connect(getBus('samples'));source.start(Math.max(e.context.currentTime,when));e.clipSources.push(source);source.onended=()=>{e.clipSources=e.clipSources.filter(item=>item!==source)}}
 
 export async function registerInstrumentSample(id:string, blob:Blob) {
   const e=getEngine()
