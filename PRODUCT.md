@@ -40,6 +40,7 @@ Implemented instrument milestone:
 - 18 selectable built-in synthesized presets across piano, electric keys, guitar-style plucks, strings, pads, plucks, bass and melodic leads.
 - Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset.
 - Piano Roll audition and melody looping use the selected instrument.
+- User-imported audio samples can be loaded as pitched instruments, decoded from the local sample library at app startup, and played across the keyboard with playback-rate transposition from C4. This is a single-sample keyboard instrument, not a multisampled instrument with key zones or velocity layers.
 - Shared reverb and delay send paths add space and echoes to instrument voices.
 - Drum sequencer pattern is now shared with the main transport, so Play follows the user's saved 16-step pattern rather than a separate hard-coded groove.
 - Adjustable swing is persisted and applied to off-beat 16th-note drum steps in both live playback and rendered beat WAV exports.
