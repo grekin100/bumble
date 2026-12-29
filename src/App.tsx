@@ -161,7 +161,7 @@ function App() {
       </footer>
       {showNotice && <div className="notice-bar"><span className="notice-pulse" />{notice}<button onClick={() => setShowNotice(false)} aria-label="Dismiss notice"><X size={13} /></button></div>}
       <nav className="mobile-nav">
-        {nav.filter(item => ['Studio', 'Arrange', 'Sounds', 'Instruments', 'Beat Maker', 'Mixer'].includes(item.label)).map(item => {
+        {nav.filter(item => ['Studio', 'Arrange', 'Sounds', 'Instruments', 'Pattern Library', 'Beat Maker', 'Mixer'].includes(item.label)).map(item => {
           const Icon = item.icon
           return <button key={item.label} className={workspace === item.label ? 'active' : ''} onClick={() => openWorkspace(item.label)}><Icon size={19} /><span>{item.label === 'Beat Maker' ? 'Beats' : item.label}</span></button>
         })}
@@ -449,7 +449,7 @@ function PatternLibraryWorkspace({presetId,onPreset,drumSteps,setDrumSteps,onNot
  const items=PATTERN_TEMPLATES.filter(item=>item.kind===kind)
  const active=PATTERN_TEMPLATES.find(item=>item.id===template)??items[0]
  const noteFor=(degree:number)=>{const midi=PATTERN_NOTES.indexOf(key)+PATTERN_SCALE[degree%7]+Math.floor(degree/7)*12+octave*12;return PATTERN_NOTES[midi%12]+(Math.floor(midi/12)-1)}
- const notes=active.steps.map((step,index)=>noteFor(active.degrees?.[index]??0)+'-'+step)
+ const notes=active.steps.map((step,index)=>noteFor((active as {degrees?:number[]}).degrees?.[index]??0)+'-'+step)
  const apply=()=>{
   if(kind==='Drums'){
    if(target==='All instruments')setDrumSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15],Clap:[4,12],Rim:[],Perc:[3,11],Shaker:[2,6,10,14]})
@@ -469,7 +469,7 @@ function PatternLibraryWorkspace({presetId,onPreset,drumSteps,setDrumSteps,onNot
   </div>
   <div className="instrument-library-head"><div><span className="section-overline">READY-MADE RHYTHMS</span><h2>{items.length} templates</h2></div><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Generate variation ↗</button></div>
   <div className="pattern-template-grid">{items.map(item=><button key={item.id} className={'pattern-template '+(template===item.id?'instrument-selected':'')} onClick={()=>setTemplate(item.id)}><strong>{item.name}</strong><span>{item.detail}</span><small>{item.steps.length} hits · 1 bar</small></button>)}</div>
-  <div className="pattern-preview-panel"><div className="instrument-library-head"><div><span className="section-overline">PATTERN PREVIEW</span><h2>{active.name}</h2></div><span className="instrument-library-note">{kind==='Melody'?key+' · octave '+octave:'16 steps · '+target}</span></div><div className="pattern-step-preview">{Array.from({length:16},(_,i)=><div key={i} className={'pattern-preview-step '+(active.steps.includes(i)?'active':'')}><span>{i+1}</span><i/></div>)}</div>{kind==='Melody'&&<div className="pattern-note-preview">{active.steps.map((step,i)=><span key={step}>{noteFor(active.degrees?.[i]??0)}</span>)}</div>}<div className="instrument-feature-actions"><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Next rhythm</button><button className="tool-active" onClick={apply}>Load into {kind==='Melody'?'Piano Roll':'Beat Maker'}</button></div></div>
+  <div className="pattern-preview-panel"><div className="instrument-library-head"><div><span className="section-overline">PATTERN PREVIEW</span><h2>{active.name}</h2></div><span className="instrument-library-note">{kind==='Melody'?key+' · octave '+octave:'16 steps · '+target}</span></div><div className="pattern-step-preview">{Array.from({length:16},(_,i)=><div key={i} className={'pattern-preview-step '+(active.steps.includes(i)?'active':'')}><span>{i+1}</span><i/></div>)}</div>{kind==='Melody'&&<div className="pattern-note-preview">{active.steps.map((step,i)=><span key={step}>{noteFor((active as {degrees?:number[]}).degrees?.[i]??0)}</span>)}</div>}<div className="instrument-feature-actions"><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Next rhythm</button><button className="tool-active" onClick={apply}>Load into {kind==='Melody'?'Piano Roll':'Beat Maker'}</button></div></div>
   <div className="feature-note"><Sparkles size={18}/><div><strong>Templates are starting points, not limits</strong><span>Patterns transpose across keys and octaves. Each drum voice can be programmed independently. Curated patterns plus variations give you a growing library; no finite preset list can contain every rhythm that can be invented.</span></div></div>
  </div>
 }
