@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, setMixerChannel, setEffectSends, INSTRUMENT_PRESETS, playInstrumentNote, registerInstrumentSample, unregisterInstrumentSample, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, setMixerChannel, setEffectSends, setTempoDelay, INSTRUMENT_PRESETS, playInstrumentNote, registerInstrumentSample, unregisterInstrumentSample, type DrumVoice } from './audio/engine'
 import { listSamples, saveSample, removeSample, type StoredSample } from './audio/sampleLibrary'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -85,6 +85,7 @@ function App() {
   useEffect(() => { void listSamples().then(items => Promise.all(items.map(sample => registerInstrumentSample(sample.id, sample.blob).catch(() => undefined)))).catch(() => undefined) }, [])
   useEffect(() => { (['drums','instruments','samples','vocals'] as const).forEach(name=>{const channel=mixerChannels[name]??{volume:1,pan:0,muted:false};setMixerChannel(name,channel.volume,channel.pan,channel.muted)}) },[mixerChannels])
   useEffect(() => { setEffectSends(effectSends.reverb,effectSends.delay) },[effectSends])
+  useEffect(() => { setTempoDelay(tempo) },[tempo])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
