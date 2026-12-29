@@ -49,12 +49,12 @@ export async function resumeAudio() {
   if (e.context.state !== 'running') await e.context.resume()
 }
 
-export async function playNote(midi: number, duration = 0.32, velocity = 0.72) {
+export async function playNote(midi: number, duration = 0.32, velocity = 0.72, waveform: OscillatorType = 'triangle') {
   await resumeAudio()
   const e = getEngine()
   const now = e.context.currentTime
   const frequency = 440 * Math.pow(2, (midi - 69) / 12)
-  voice('triangle', frequency, now, duration, Math.max(0.02, Math.min(1, velocity)) * 0.24)
+  voice(waveform, frequency, now, duration, Math.max(0.02, Math.min(1, velocity)) * 0.24)
 }
 
 export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
