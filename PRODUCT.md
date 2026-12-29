@@ -78,3 +78,5 @@ Do not represent roadmap items as complete. Validate each build and test audio b
 - Sample clips remain persisted in the local project arrangement and are used by shared transport and the initial 16-bar WAV renderer. Multi-bar resizing, waveform handles, per-clip fades and automation remain future work.
 
 - Each imported sample lane now has its own persistent volume, pan and mute controls. Live arrangement playback and the initial song WAV renderer both honour these lane settings.
+
+- Piano Roll notes can now be selected individually and given their own velocity and note length. These overrides are stored locally, applied in the melody loop and shared song transport, and included in MIDI export, full-song WAV rendering and project backup/import. Global velocity and gate remain the defaults for notes without overrides.
