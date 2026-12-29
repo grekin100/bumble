@@ -76,6 +76,7 @@ function App() {
   const [drumSwing,setDrumSwing] = useLocalState('bumble:drumSwing',0)
 
   useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); setMasterVolume(masterVolume) } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
+  useEffect(() => { void listSamples().then(items => Promise.all(items.map(sample => registerInstrumentSample(sample.id, sample.blob).catch(() => undefined)))).catch(() => undefined) }, [])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -264,7 +265,7 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
 function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
   const [family,setFamily]=useState('All')
   const [samples,setSamples]=useState<StoredSample[]>([])
-  useEffect(()=>{let live=true;void listSamples().then(async items=>{if(!live)return;setSamples(items);await Promise.all(items.map(sample=>registerInstrumentSample(sample.id,sample.blob).catch(()=>undefined)))});return()=>{live=false}},[])
+  useEffect(()=>{let live=true;void listSamples().then(items=>{if(live)setSamples(items)});return()=>{live=false}},[])
   const families=['All','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead']
   const list=INSTRUMENT_PRESETS.filter(preset=>family==='All'||preset.family===family)
   const active=INSTRUMENT_PRESETS.find(preset=>preset.id===selected)??INSTRUMENT_PRESETS[0]
