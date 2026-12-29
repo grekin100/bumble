@@ -220,9 +220,13 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
         osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+0.13)
         amp.gain.setValueAtTime(0.82,at);amp.gain.exponentialRampToValueAtTime(0.001,at+0.34)
         osc.connect(amp);amp.connect(output);osc.start(at);osc.stop(at+0.36)
+      } else if(kind==='Rim'||kind==='Perc') {
+        const osc=offline.createOscillator();const filter=offline.createBiquadFilter();const amp=offline.createGain()
+        osc.type=kind==='Rim'?'triangle':'sine';osc.frequency.setValueAtTime(kind==='Rim'?1850:520,at);osc.frequency.exponentialRampToValueAtTime(kind==='Rim'?620:145,at+(kind==='Rim'?.045:.14));filter.type='bandpass';filter.frequency.value=kind==='Rim'?1750:760;filter.Q.value=kind==='Rim'?5:1.4
+        const tail=kind==='Rim'?.075:.19;amp.gain.setValueAtTime(kind==='Rim'?.52:.62,at);amp.gain.exponentialRampToValueAtTime(.001,at+tail);osc.connect(filter);filter.connect(amp);amp.connect(output);osc.start(at);osc.stop(at+tail+.02)
       } else {
         const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain()
-        source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:6500
+        source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:kind==='Clap'?1450:kind==='Shaker'?7800:6500
         const length=kind==='Snare'?0.2:kind==='OpenHat'?0.34:0.06
         amp.gain.setValueAtTime(kind==='Snare'?0.42:0.22,at);amp.gain.exponentialRampToValueAtTime(0.001,at+length)
         source.connect(filter);filter.connect(amp);amp.connect(output);source.start(at);source.stop(at+length+0.01)
@@ -259,10 +263,12 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   const noise=noiseBuffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   for(let bar=0;bar<16;bar++){
     for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]){
-      for(const step of pattern[kind]){
+      for(const step of (pattern[kind]??[])){
         const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
         if(kind==='Kick'){
           const osc=offline.createOscillator();const amp=offline.createGain();osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+.13);amp.gain.setValueAtTime(.82,at);amp.gain.exponentialRampToValueAtTime(.001,at+.34);osc.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(at+.36)
+        }else if(kind==='Rim'||kind==='Perc'){
+          const osc=offline.createOscillator();const filter=offline.createBiquadFilter();const amp=offline.createGain();osc.type=kind==='Rim'?'triangle':'sine';osc.frequency.setValueAtTime(kind==='Rim'?1850:520,at);osc.frequency.exponentialRampToValueAtTime(kind==='Rim'?620:145,at+(kind==='Rim'?.045:.14));filter.type='bandpass';filter.frequency.value=kind==='Rim'?1750:760;filter.Q.value=kind==='Rim'?5:1.4;const tail=kind==='Rim'?.075:.19;amp.gain.setValueAtTime(kind==='Rim'?.52:.62,at);amp.gain.exponentialRampToValueAtTime(.001,at+tail);osc.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(at+tail+.02)
         }else{
           const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain();source.buffer=noiseBuffer;filter.type=kind==='Clap'?'bandpass':'highpass';filter.frequency.value=kind==='Snare'?900:kind==='Clap'?1450:kind==='Shaker'?7800:6500;const length=kind==='Snare'?.2:kind==='OpenHat'?.34:kind==='Clap'?.22:kind==='Shaker'?.13:.06;amp.gain.setValueAtTime(kind==='Snare'?.42:kind==='Clap'?.38:kind==='Shaker'?.18:.22,at);amp.gain.exponentialRampToValueAtTime(.001,at+length);source.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(at+length+.01)
         }
