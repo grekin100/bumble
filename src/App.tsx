@@ -68,7 +68,7 @@ function App() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
 
-  useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
+  useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); setMasterVolume(masterVolume) } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
