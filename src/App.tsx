@@ -130,7 +130,7 @@ function App() {
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
-        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
+        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
@@ -291,6 +291,49 @@ function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness
   </div>
 }
 
+async function importMidiFile(file:File):Promise<{notes:string[];bpm:number|null}> {
+  const data=new DataView(await file.arrayBuffer())
+  const readText=(offset:number,length:number)=>Array.from({length},(_,i)=>String.fromCharCode(data.getUint8(offset+i))).join('')
+  if(data.byteLength<14||readText(0,4)!=="MThd")throw new Error("Not a Standard MIDI file")
+  const headerLength=data.getUint32(4)
+  const division=data.getUint16(12)
+  if(division&0x8000)throw new Error("SMPTE MIDI timing is not supported")
+  const ticksPerQuarter=division||480
+  let offset=8+headerLength
+  let tempo=500000
+  const active=new Map<string,number[]>()
+  const collected:{pitch:number;tick:number}[]=[]
+  while(offset+8<=data.byteLength){
+    const chunk=readText(offset,4);const length=data.getUint32(offset+4);offset+=8
+    if(offset+length>data.byteLength)break
+    if(chunk!=="MTrk"){offset+=length;continue}
+    const end=offset+length;let tick=0;let running=0
+    while(offset<end){
+      let delta=0;let byte=0
+      do{if(offset>=end)break;byte=data.getUint8(offset++);delta=(delta<<7)|(byte&0x7f)}while(byte&0x80)
+      tick+=delta
+      if(offset>=end)break
+      let status=data.getUint8(offset)
+      if(status&0x80){offset++;running=status}else status=running
+      if(status===0xff){
+        if(offset>=end)break
+        const type=data.getUint8(offset++);let size=0;let part=0
+        do{part=data.getUint8(offset++);size=(size<<7)|(part&0x7f)}while(part&0x80&&offset<end)
+        if(type===0x51&&size===3&&offset+3<=end)tempo=(data.getUint8(offset)<<16)|(data.getUint8(offset+1)<<8)|data.getUint8(offset+2)
+        offset+=size;continue
+      }
+      if(status===0xf0||status===0xf7){let size=0;let part=0;do{part=data.getUint8(offset++);size=(size<<7)|(part&0x7f)}while(part&0x80&&offset<end);offset+=size;continue}
+      const command=status&0xf0;const first=data.getUint8(offset++);const second=command===0xc0||command===0xd0?0:data.getUint8(offset++)
+      if(command===0x90&&second>0){const key=(status&0x0f)+":"+first;const queue=active.get(key)??[];queue.push(tick);active.set(key,queue)}
+      else if(command===0x80||(command===0x90&&second===0)){const key=(status&0x0f)+":"+first;const queue=active.get(key);if(queue?.length){queue.shift();collected.push({pitch:first,tick:Math.max(0,tick)})}}
+    }
+    offset=end
+  }
+  const names=['C','','D','','E','F','','G','','A','','B']
+  const notes=collected.flatMap(event=>{const pc=event.pitch%12;if(!names[pc])return[];const step=Math.round(event.tick/(ticksPerQuarter/4));if(step<0||step>15)return[];return[names[pc]+(Math.floor(event.pitch/12)-1)+"-"+step]})
+  return {notes:[...new Set(notes)],bpm:Math.round(60000000/tempo)}
+}
+
 function downloadMidi(notes:string[],bpm:number) {
   const pitchClass:Record<string,number>={C:0,D:2,E:4,F:5,G:7,A:9,B:11}
   const events:{tick:number;order:number;bytes:number[]}[]=[]
@@ -314,7 +357,7 @@ function downloadMidi(notes:string[],bpm:number) {
   const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="bumble-melody.mid";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 
-function PianoWorkspace({onNote,tempo,presetId,brightness,release}:{onNote:(midi:number)=>void;tempo:number;presetId:string;brightness:number;release:number}) {
+function PianoWorkspace({onNote,tempo,onTempo,presetId,brightness,release}:{onNote:(midi:number)=>void;tempo:number;onTempo:(value:number)=>void;presetId:string;brightness:number;release:number}) {
   const [octave,setOctave]=useState(4)
   const [toolMode,setToolMode]=useState<'Draw'|'Erase'>('Draw')
   const [melodyPlaying,setMelodyPlaying]=useState(false)
@@ -322,7 +365,7 @@ function PianoWorkspace({onNote,tempo,presetId,brightness,release}:{onNote:(midi
   const notes=['C','B','A','G','F','E','D','C']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
-    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button><button className="tool-active" onClick={()=>{if(melodyPlaying){stopTransport();setMelodyPlaying(false);return} const pitch:Record<string,number>={C:60,D:62,E:64,F:65,G:67,A:69,B:71}; const sequence=active.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])).map(id=>{const key=id.split('-')[0].replace(/[0-9]/g,'');return pitch[key]??60}); void startMelodyLoop(sequence,tempo,presetId,{brightness,release}).then(()=>setMelodyPlaying(true))}}>{melodyPlaying?'Stop melody':'Play melody'}</button><button onClick={()=>downloadMidi(active,tempo)}>Export MIDI</button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
+    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button><button className="tool-active" onClick={()=>{if(melodyPlaying){stopTransport();setMelodyPlaying(false);return} const pitch:Record<string,number>={C:60,D:62,E:64,F:65,G:67,A:69,B:71}; const sequence=active.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])).map(id=>{const key=id.split('-')[0].replace(/[0-9]/g,'');return pitch[key]??60}); void startMelodyLoop(sequence,tempo,presetId,{brightness,release}).then(()=>setMelodyPlaying(true))}}>{melodyPlaying?'Stop melody':'Play melody'}</button><button onClick={()=>downloadMidi(active,tempo)}>Export MIDI</button><label className="import-sample midi-import">Import MIDI<input type="file" accept=".mid,.midi,audio/midi" onChange={event=>{const file=event.target.files?.[0];if(file)void importMidiFile(file).then(result=>{setActive(result.notes);if(result.bpm)onTempo(Math.max(40,Math.min(240,result.bpm)))}).catch(()=>window.alert('Could not read this MIDI file. Try a Standard MIDI file with PPQ timing.'));event.target.value=''}}/></label></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
     <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>{setActive(old=>toolMode==='Erase'?old.filter(x=>x!==id):old.includes(id)?old.filter(x=>x!==id):[...old,id]); if(toolMode==='Draw') onNote(60 + (7-row)*2)}} aria-label={`${notes[row]} note at step ${col+1}`}/>})}</div>)}</div></div>
     <div className="feature-note"><Music2 size={18}/><div><strong>Auditionable melody sketch</strong><span>Tap cells to audition synthesized notes, then use Play melody to loop the notes in step order at the session tempo.</span></div></div>
   </div>
