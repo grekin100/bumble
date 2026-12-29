@@ -76,7 +76,7 @@ function App() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [transportStep,setTransportStep] = useState(-1)
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
-  const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+  const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15],Clap:[4,12],Rim:[],Perc:[3,11],Shaker:[2,6,10,14]})
   const [drumSwing,setDrumSwing] = useLocalState('bumble:drumSwing',0)
   const [mixerChannels,setMixerChannels] = useLocalState<Record<string,{volume:number;pan:number;muted:boolean}>>('bumble:mixerChannels',{drums:{volume:1,pan:0,muted:false},instruments:{volume:1,pan:0,muted:false},samples:{volume:1,pan:0,muted:false},vocals:{volume:1,pan:0,muted:false}})
   const [effectSends,setEffectSendsState] = useLocalState('bumble:effectSends',{reverb:.24,delay:.16})
@@ -399,7 +399,7 @@ function PianoWorkspace({onNote,tempo,onTempo,presetId,brightness,release,veloci
 
 function BeatWorkspace({onTrigger,tempo,steps,setSteps,swing,setSwing,transportStep}:{onTrigger:(voice:DrumVoice)=>void;transportStep:number;tempo:number;steps:Record<DrumVoice,number[]>;setSteps:(value:Record<DrumVoice,number[]>|((old:Record<DrumVoice,number[]>)=>Record<DrumVoice,number[]>))=>void;swing:number;setSwing:(value:number)=>void}) {
   const [exporting,setExporting]=useState(false)
-  const lanes:DrumVoice[]=['Kick','Snare','Hat','OpenHat']
+  const lanes:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
     <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar · {tempo} BPM</span></div><div className="toolbar-group"><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button><button className="outline-button" disabled={exporting} onClick={async()=>{setExporting(true);try{const blob=await renderBeatPatternWav(tempo,steps,swing);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bumble-beat-pattern.wav';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500)}catch{window.alert('WAV export failed in this browser.')}finally{setExporting(false)}}}>{exporting?'Rendering…':'Export WAV'}</button></div></div>
