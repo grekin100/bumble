@@ -325,7 +325,7 @@ async function importMidiFile(file:File):Promise<{notes:string[];bpm:number|null
       if(status===0xf0||status===0xf7){let size=0;let part=0;do{part=data.getUint8(offset++);size=(size<<7)|(part&0x7f)}while(part&0x80&&offset<end);offset+=size;continue}
       const command=status&0xf0;const first=data.getUint8(offset++);const second=command===0xc0||command===0xd0?0:data.getUint8(offset++)
       if(command===0x90&&second>0){const key=(status&0x0f)+":"+first;const queue=active.get(key)??[];queue.push(tick);active.set(key,queue)}
-      else if(command===0x80||(command===0x90&&second===0)){const key=(status&0x0f)+":"+first;const queue=active.get(key);if(queue?.length){queue.shift();collected.push({pitch:first,tick:Math.max(0,tick)})}}
+      else if(command===0x80||(command===0x90&&second===0)){const key=(status&0x0f)+":"+first;const queue=active.get(key);if(queue?.length){const noteStart=queue.shift()??tick;collected.push({pitch:first,tick:Math.max(0,noteStart)})}}
     }
     offset=end
   }
