@@ -11,6 +11,8 @@ type AudioEngineState = {
   reverbSend: GainNode
   delaySend: GainNode
   fileSource: AudioBufferSourceNode | null
+  buses: Record<string, GainNode>
+  panners: Record<string, StereoPannerNode>
 }
 
 let engine: AudioEngineState | null = null
@@ -41,9 +43,13 @@ function getEngine(): AudioEngineState {
   const feedback=context.createGain();feedback.gain.value=.28
   const delayReturn=context.createGain();delayReturn.gain.value=.36
   delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
-  engine = { context, master, reverbSend, delaySend, fileSource: null, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  const buses:Record<string,GainNode>={};const panners:Record<string,StereoPannerNode>={};for(const name of ['drums','instruments','samples','vocals']){const gain=context.createGain();const pan=context.createStereoPanner();gain.gain.value=1;pan.pan.value=0;gain.connect(pan);pan.connect(master);buses[name]=gain;panners[name]=pan}
+  engine = { context, master, reverbSend, delaySend, fileSource: null, buses, panners, timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
+
+function getBus(name:string) { const e=getEngine();return e.buses[name]??e.master }
+export function setMixerChannel(name:'drums'|'instruments'|'samples'|'vocals',volume:number,pan:number,muted=false) { const e=getEngine();e.buses[name].gain.setTargetAtTime(muted?0:Math.max(0,Math.min(1.5,volume)),e.context.currentTime,.025);e.panners[name].pan.setTargetAtTime(Math.max(-1,Math.min(1,pan)),e.context.currentTime,.025) }
 
 function voice(type: OscillatorType, frequency: number, start: number, duration: number, gain: number, waveGain = 0.001) {
   const e = getEngine()
@@ -86,7 +92,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
     osc.frequency.exponentialRampToValueAtTime(42, now + 0.13)
     amp.gain.setValueAtTime(level * 0.9, now)
     amp.gain.exponentialRampToValueAtTime(0.001, now + 0.34)
-    osc.connect(amp); amp.connect(e.master); osc.start(now); osc.stop(now + 0.36)
+    osc.connect(amp); amp.connect(getBus('drums')); osc.start(now); osc.stop(now + 0.36)
     return
   }
   const length = e.context.sampleRate * (kind === 'Snare' ? 0.19 : kind === 'OpenHat' ? 0.34 : 0.055)
@@ -101,7 +107,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85) {
   filter.frequency.value = kind === 'Snare' ? 900 : 6500
   amp.gain.setValueAtTime(level * (kind === 'Snare' ? 0.48 : 0.24), now)
   amp.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'Snare' ? 0.2 : kind === 'OpenHat' ? 0.34 : 0.06))
-  source.connect(filter); filter.connect(amp); amp.connect(e.master)
+  source.connect(filter); filter.connect(amp); amp.connect(getBus('drums'))
   source.start(now)
 }
 
@@ -277,7 +283,7 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
     const release=Math.max(.05,Math.min(2.5,controls.release??.35))
     amp.gain.setValueAtTime(.0001,now);amp.gain.linearRampToValueAtTime(level,now+.008)
     amp.gain.setTargetAtTime(.0001,now+Math.max(.04,duration),release/4)
-    source.connect(amp);amp.connect(e.master);amp.connect(e.reverbSend)
+    source.connect(amp);amp.connect(getBus('instruments'));amp.connect(e.reverbSend)
     source.start(now);source.stop(now+Math.max(.05,duration)+release*2)
     return
   }
@@ -295,7 +301,7 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
   amp.gain.linearRampToValueAtTime(peak,now+preset.attack)
   amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),now+preset.attack+preset.decay)
   amp.gain.setTargetAtTime(.0001,now+Math.max(duration,preset.attack+preset.decay),Math.max(.025,release/4))
-  filter.connect(amp);amp.connect(e.master)
+  filter.connect(amp);amp.connect(getBus('instruments'))
   if(preset.family==='Pad'||preset.family==='Strings'||preset.family==='Guitar'||preset.family==='Piano') amp.connect(e.reverbSend)
   if(preset.family==='Pluck'||preset.family==='Lead'||preset.family==='Keys') amp.connect(e.delaySend)
   const osc=e.context.createOscillator()
@@ -315,7 +321,7 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
     const sub=e.context.createOscillator();const subAmp=e.context.createGain()
     sub.type='sine';sub.frequency.value=frequency/2
     subAmp.gain.setValueAtTime(peak*preset.sub,now);subAmp.gain.exponentialRampToValueAtTime(.0001,now+duration+preset.release)
-    sub.connect(subAmp);subAmp.connect(e.master);sub.start(now);sub.stop(now+duration+preset.release+.05)
+    sub.connect(subAmp);subAmp.connect(getBus('instruments'));sub.start(now);sub.stop(now+duration+preset.release+.05)
   }
   if(preset.pluck) {
     const noiseLength=Math.max(128,Math.floor(e.context.sampleRate*.025))
