@@ -41,6 +41,10 @@ Implemented instrument milestone:
 - Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset.
 - Piano Roll audition and melody looping use the selected instrument.
 - Shared reverb and delay send paths add space and echoes to instrument voices.
+- Drum sequencer pattern is now shared with the main transport, so Play follows the user's saved 16-step pattern rather than a separate hard-coded groove.
+- Adjustable swing is persisted and applied to off-beat 16th-note drum steps.
+- Sound browser accepts multiple local audio imports and provides per-file preview/removal during the current session.
+- Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; imported audio binaries are not embedded.
 - These are synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Sampled instrument packs remain a required quality milestone.
 
 Implemented foundations:
@@ -56,7 +60,7 @@ Implemented foundations:
 Still required before calling BUMBLE a complete DAW:
 - Full multi-track audio/MIDI timeline with clip move, trim, split, automation and song-wide playback.
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
-- Instrument envelopes, velocity editing, note lengths, quantization, swing and MIDI import/export.
+- Instrument envelopes, velocity editing, note lengths, quantization and MIDI import/export.
 - Individual mixer channels, pan, sends, buses, inserts and built-in effects.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
 - IndexedDB project files, project save/open management, backups and cross-device sync.
