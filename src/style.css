@@ -395,6 +395,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 
 .mixer-console { display: flex; align-items: stretch; gap: 16px; max-width: 760px; padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
 .mixer-channel { width: 150px; min-height: 245px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 17px 14px; border: 1px solid #344057; border-radius: 10px; background: #101623; }
+.mixer-console-wide{width:100%;max-width:1120px;display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));align-items:stretch;gap:10px}.mixer-strip{width:auto;min-width:0;min-height:330px;gap:11px;padding:14px 10px}.mixer-strip .mixer-meter{height:78px}.mixer-strip input[type=range]{margin:3px 0}.mixer-pan-label{width:100%;display:flex;justify-content:space-between;color:#98a5ba;font-size:8px;letter-spacing:.1em}.mixer-pan-label span{color:#d6d8e4}.mixer-strip button{width:100%;padding:7px;border:1px solid #344057;border-radius:6px;color:#aab4c7;background:#182131;font-size:8px;letter-spacing:.08em}.mixer-strip.channel-muted{opacity:.55}.mixer-strip.master-strip{border-color:#725eaa;background:#19182a}.mixer-strip.master-strip .mixer-meter i{background:linear-gradient(to top,#8e72e8,#d7b6ff)}
 .mixer-channel-label, .mixer-channel-foot { color: #98a5ba; font-size: 8px; letter-spacing: .12em; }
 .mixer-meter { width: 22px; height: 110px; display: flex; align-items: flex-end; overflow: hidden; border: 1px solid #344057; border-radius: 5px; background: #080d15; }
 .mixer-meter i { width: 100%; min-height: 3px; border-radius: 3px; background: linear-gradient(to top,#57c89c,#d7d77d); transition: height .12s ease; }
@@ -403,7 +404,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .mixer-info { max-width: 400px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; color: var(--violet); }
 .mixer-info strong { color: #f0f1f7; font-size: 14px; }
 .mixer-info p { margin: 0; color: #9aa5b8; font-size: 11px; line-height: 1.65; }
-@media (max-width: 600px) { .mixer-console { flex-direction: column; } .mixer-channel { width: 100%; min-height: 220px; } }
+@media (max-width: 600px) { .mixer-console { flex-direction: column; } .mixer-console-wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.mixer-channel { width: 100%; min-height: 220px; } .mixer-strip{min-height:300px}.master-strip{grid-column:1/-1} }
 
 .record-panel { max-width: 620px; display: flex; flex-direction: column; align-items: center; gap: 13px; padding: 32px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; }
 .record-indicator { width: 58px; height: 58px; border: 1px solid #60404d; border-radius: 50%; background: radial-gradient(circle,#ff746d 0 20%,#39212c 22% 100%); box-shadow: 0 0 0 8px #ff746d12; }
