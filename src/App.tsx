@@ -140,12 +140,12 @@ function App() {
       </div>
 
       <footer className="transport">
-        <div className="transport-left"><button className="transport-project" onClick={() => setWorkspace('Studio')}><Disc3 size={17} /><span>SESSION</span></button><span className="transport-divider" /><span className="transport-muted">No audio loaded</span></div>
+        <div className="transport-left"><button className="transport-project" onClick={() => setWorkspace('Studio')}><Disc3 size={17} /><span>SESSION</span></button><span className="transport-divider" /><span className="transport-muted">{isPlaying?"Song transport · drums + piano roll":"Ready · song transport"}</span></div>
         <div className="transport-center">
           <button className="transport-small" aria-label="Stop" disabled={!isPlaying} onClick={() => { stopTransport(); setIsPlaying(false) }} title="Stop playback"><Square size={13} /></button>
           <button className={'transport-play ' + (isPlaying ? 'is-playing' : '')} onClick={() => {
             if (isPlaying) { stopTransport(); setIsPlaying(false); return }
-            void startBeatTransport(tempo, drumPattern, undefined, drumSwing).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
+            void (async()=>{try{const stored=localStorage.getItem('bumble:pianoNotes');const piano=stored?JSON.parse(stored) as string[]:[];const ordered=Array.isArray(piano)?piano.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])):[];const melody={notes:ordered.map(id=>noteToMidi(id.split('-')[0])),steps:ordered.map(id=>Number(id.split('-')[1])),presetId:selectedInstrument,brightness:instrumentBrightness,release:instrumentRelease};await startBeatTransport(tempo,drumPattern,undefined,drumSwing,melody);setIsPlaying(true)}catch{setNotice('Audio could not start. Tap Play again or check browser audio permissions.')}})()
           }} aria-label={isPlaying ? "Pause" : "Play"}><span /></button>
           <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
