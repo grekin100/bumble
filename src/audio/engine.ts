@@ -127,7 +127,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number;noteVelocities?:number[];noteGates?:number[]}, sampleClips?:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean;trimStart?:number;trimEnd?:number}[], patternClips?:{bar:number;kind:'Melody'|'Drums';presetId?:string;notes?:number[];steps?:number[];drumVoice?:DrumVoice;drumSteps?:number[];velocity?:number;brightness?:number;release?:number}[]) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number;noteVelocities?:number[];noteGates?:number[]}, sampleClips?:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean;trimStart?:number;trimEnd?:number}[], patternClips?:{bar:number;kind:'Melody'|'Drums';presetId?:string;notes?:number[];steps?:number[];drumVoice?:DrumVoice;drumSteps?:number[];drumPattern?:Record<DrumVoice,number[]>;velocity?:number;brightness?:number;release?:number}[]) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
@@ -149,7 +149,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
         }
       })
       if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step){const noteVelocity=melody.noteVelocities?.[index]??melody.velocity??.72;const baseStep=60/current.bpm/4;const noteDuration=baseStep*(melody.noteGates?.[index]??(melody.duration??.48)/baseStep);void playInstrumentNote(midi,melody.presetId,noteVelocity,noteDuration,{brightness:melody.brightness,release:melody.release},current.nextStepAt)}})}
-      patternClips?.filter(clip=>clip.bar===barIndex).forEach(clip=>{if(clip.kind==='Drums'&&clip.drumVoice&&(clip.drumSteps??[]).includes(step))void triggerDrum(clip.drumVoice,clip.velocity??.85,current.nextStepAt);if(clip.kind==='Melody')clip.notes?.forEach((midi,index)=>{if((clip.steps??[])[index]===step)void playInstrumentNote(midi,clip.presetId??'felt-grand',clip.velocity??.76,60/current.bpm/4*.8,{brightness:clip.brightness,release:clip.release},current.nextStepAt)})})
+      patternClips?.filter(clip=>clip.bar===barIndex).forEach(clip=>{if(clip.kind==='Drums'&&clip.drumPattern)(Object.keys(clip.drumPattern) as DrumVoice[]).forEach(voice=>{if((clip.drumPattern?.[voice]??[]).includes(step))void triggerDrum(voice,clip.velocity??.85,current.nextStepAt)});if(clip.kind==='Drums'&&clip.drumVoice&&(clip.drumSteps??[]).includes(step))void triggerDrum(clip.drumVoice,clip.velocity??.85,current.nextStepAt);if(clip.kind==='Melody')clip.notes?.forEach((midi,index)=>{if((clip.steps??[])[index]===step)void playInstrumentNote(midi,clip.presetId??'felt-grand',clip.velocity??.76,60/current.bpm/4*.8,{brightness:clip.brightness,release:clip.release},current.nextStepAt)})})
       const uiDelay=Math.max(0,(current.nextStepAt-current.context.currentTime)*1000)
       if(onStep){let uiTimer=0;uiTimer=window.setTimeout(()=>{onStep(step);current.uiTimers=current.uiTimers.filter(id=>id!==uiTimer)},uiDelay);current.uiTimers.push(uiTimer)}
       current.step = (step + 1) % 16
