@@ -36,6 +36,13 @@ The sound system must support emotional guitar-led melodic music, dark melodic t
 - Keep audio, project and UI layers separated so a future desktop wrapper or native engine can reuse project formats.
 
 ## Current status
+Implemented instrument milestone:
+- 18 selectable built-in synthesized presets across piano, electric keys, guitar-style plucks, strings, pads, plucks, bass and melodic leads.
+- Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset.
+- Piano Roll audition and melody looping use the selected instrument.
+- Shared reverb and delay send paths add space and echoes to instrument voices.
+- These are synthesized instruments and emulations, not authentic sampled grand piano, acoustic guitar or violin recordings. Sampled instrument packs remain a required quality milestone.
+
 Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
 - Web Audio synth voices for note audition, drum voices and a looping one-bar drum transport.
