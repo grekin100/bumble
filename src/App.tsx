@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, setMasterVolume, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, setMasterVolume, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -232,13 +232,14 @@ function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:nu
 }
 
 function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory,onPreview}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void;onPreview:(category:string)=>void}) {
+  const [importedSamples,setImportedSamples]=useState<string[]>([])
   const filteredSounds = useMemo(() => sounds.filter(sound =>
     (category === 'All sounds' || sound.category.toLowerCase().includes(category.toLowerCase())) &&
     (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
   ), [search, category])
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
-    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div></div>
+    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><label className="import-sample">Import audio<input type="file" accept="audio/*" onChange={event=>{const file=event.target.files?.[0];if(file){setImportedSamples(old=>[file.name,...old]);void playAudioFile(file).catch(()=>{});event.target.value=''}}}/></label></div>{importedSamples.length>0&&<div className="imported-samples"><strong>Imported this session</strong>{importedSamples.map((name,index)=><button key={name+index} onClick={()=>setImportedSamples(old=>old.filter((_,i)=>i!==index))}>{name} <span>×</span></button>)}</div>}
     <div className="sound-categories">{['All sounds','GUITAR','KEYS','BASS','DRUMS','PADS','STRINGS','PLUCKS'].map(c=><button className={category===c?'chosen':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
     <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>{setSelectedSound(sound.name); onPreview(sound.category)}}>
       <div className={`sound-art ${sound.color}`}><div className="sound-wave">{Array.from({length:18},(_,n)=><i key={n} style={{height:`${18+Math.abs(Math.sin(n*1.7+i)*48)}%`}}/>)}</div><span className="sound-kind">{sound.category}</span></div>
