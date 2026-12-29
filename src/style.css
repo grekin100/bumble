@@ -473,3 +473,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .instrument-macros label strong { color:#d9ceff; font-size:9px; letter-spacing:0; }
 .instrument-macros input { width:100%; accent-color:#a88bff; }
 @media(max-width:520px) { .instrument-macros { grid-template-columns:1fr; } }
+
+
+.sample-clip-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border:1px solid #51466f;border-radius:8px;background:#211d31}.sample-clip-actions span{color:#b5a6e8;font-size:8px;font-weight:800;letter-spacing:.1em}.sample-clip-actions button{padding:6px 8px;border:1px solid #443b5c;border-radius:6px;color:#d8d0f5;background:#302944;font-size:9px}.sample-clip-actions button:hover{border-color:#9b7bff;background:#3a3052}.sample-arrange-track .arrange-cell.clip-selected{outline:2px solid #d7caff;outline-offset:1px;box-shadow:0 0 0 3px #9b7bff33}@media(max-width:700px){.sample-clip-actions{width:100%}.sample-clip-actions button{flex:1;min-height:34px}}
