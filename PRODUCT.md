@@ -53,6 +53,7 @@ Implemented foundations:
 - Web Audio synth voices for note audition, drum voices and a shared song transport that schedules drums and Piano Roll MIDI together against the audio clock.
 - Independent stereo mixer buses for drums, instruments, imported samples and recorded vocal takes, each with persisted volume, pan and mute controls.
 - Arrangement sample lanes backed by the local sample library; sample clips can be placed on a 16-bar lane and are triggered by the shared multi-bar transport.
+- Full 16-bar WAV song rendering combines the repeating drum pattern, Piano Roll MIDI instrument part and placed imported-sample clips. This is an initial song export, not yet a complete multi-track mixdown of every future track type.
 - Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
 - Piano Roll has persistent velocity and note-gate controls, uses the chosen velocity/gate for audition and playback, and exports those values into Standard MIDI note events. Standard MIDI import recovers tempo, natural-note placement, average note velocity and average note duration into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
@@ -66,7 +67,7 @@ Still required before calling BUMBLE a complete DAW:
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
 - Per-note velocity and duration editing, quantization and broader MIDI editing (global Piano Roll velocity and note-gate controls are implemented; imported sharps, per-note durations and longer arrangements are not yet represented in the grid).
 - Per-bus mixer channels, pan and mute are implemented for drums, instruments, imported samples and vocal take playback. Global reverb and delay send levels are adjustable and persisted. Individual track channels, configurable per-channel sends, inserts, EQ, compression and automation remain required.
-- Mastering chain, loudness analysis, MP3 export and reliable full-project render.
+- Mastering chain, loudness analysis, MP3 export and complete mixdown of every future audio/MIDI track type (the initial 16-bar renderer currently combines drums, the Piano Roll part and imported-sample lanes).
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
 
 Do not represent roadmap items as complete. Validate each build and test audio behavior in target browsers before release.
