@@ -135,17 +135,17 @@ export function stopTransport() {
   engine.timer = null
 }
 
-export async function startMelodyLoop(notes: number[], bpm: number) {
+export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand') {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
   const sequence = notes.length ? notes : [60, 64, 67, 64]
   const stepMs = (60 / Math.max(40, Math.min(240, bpm)) / 4) * 1000
   let index = 0
-  void playNote(sequence[index])
+  void playInstrumentNote(sequence[index],presetId)
   index = (index + 1) % sequence.length
   e.timer = window.setInterval(() => {
-    void playNote(sequence[index])
+    void playInstrumentNote(sequence[index],presetId)
     index = (index + 1) % sequence.length
   }, stepMs)
 }
