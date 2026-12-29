@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, setMasterVolume, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -113,7 +113,7 @@ function App() {
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const wave: OscillatorType = category === 'BASS' ? 'sawtooth' : category === 'PADS' ? 'sine' : category === 'PLUCKS' ? 'square' : 'triangle'; void playNote(category === 'BASS' ? 36 : 60, 0.55, 0.7, wave) }} />}
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playNote(midi) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
-        {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
+        {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
       </div>
@@ -268,6 +268,59 @@ function WorkspaceTitle({eyebrow,title,subtitle}:{eyebrow:string;title:string;su
   return <div className="workspace-title"><span className="section-overline">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>
 }
 
+
+
+function RecordingWorkspace() {
+  const recorder = useRef<MediaRecorder | null>(null)
+  const stream = useRef<MediaStream | null>(null)
+  const chunks = useRef<Blob[]>([])
+  const [recording,setRecording] = useState(false)
+  const [recordingUrl,setRecordingUrl] = useState('')
+  const [message,setMessage] = useState('Allow microphone access to capture a vocal or instrument take.')
+  const start = async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setMessage('This browser does not support microphone recording. Try the latest Chrome browser over HTTPS.')
+        return
+      }
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl)
+      setRecordingUrl('')
+      stream.current = await navigator.mediaDevices.getUserMedia({audio:true})
+      chunks.current = []
+      const media = new MediaRecorder(stream.current)
+      recorder.current = media
+      media.ondataavailable = event => { if(event.data.size) chunks.current.push(event.data) }
+      media.onstop = () => {
+        const blob = new Blob(chunks.current,{type:media.mimeType || 'audio/webm'})
+        setRecordingUrl(URL.createObjectURL(blob))
+        stream.current?.getTracks().forEach(track=>track.stop())
+        stream.current = null
+        setMessage('Take captured. Preview it below or save the audio file to your device.')
+      }
+      media.start()
+      setRecording(true)
+      setMessage('Recording in progress — speak or play your instrument.')
+    } catch {
+      setMessage('Microphone access was blocked or unavailable. Check browser permissions and try again.')
+    }
+  }
+  const stop = () => {
+    if(recorder.current?.state==='recording') recorder.current.stop()
+    setRecording(false)
+  }
+  useEffect(()=>()=>{ if(recorder.current?.state==='recording') recorder.current.stop(); stream.current?.getTracks().forEach(track=>track.stop()); if(recordingUrl) URL.revokeObjectURL(recordingUrl) },[recordingUrl])
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="CAPTURE A TAKE" title="Recording" subtitle="Capture a vocal, guitar part or idea from your device microphone." />
+    <div className="record-panel">
+      <div className={'record-indicator '+(recording?'recording':'')} />
+      <strong>{recording?'Recording your take':'Ready to record'}</strong>
+      <p>{message}</p>
+      <button className="record-action" onClick={recording?stop:()=>{void start()}}>{recording?'Stop recording':'Start recording'}</button>
+      {recordingUrl && <div className="record-playback"><audio controls src={recordingUrl}/><a href={recordingUrl} download="bumble-take.webm">Save take</a></div>}
+    </div>
+    <div className="feature-note"><Mic2 size={18}/><div><strong>Microphone capture is active</strong><span>Recordings are currently saved as downloadable takes on this device. Multitrack placement and project-linked take management are still being built.</span></div></div>
+  </div>
+}
 
 function MixerWorkspace({volume,onVolume}:{volume:number;onVolume:(value:number)=>void}) {
   return <div className="workspace-page">
