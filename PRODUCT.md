@@ -65,7 +65,7 @@ Still required before calling BUMBLE a complete DAW:
 - Full multi-track audio/MIDI timeline with clip move, trim, split, automation, independent per-track processing and song-wide export. Current shared transport plays the drum pattern, one Piano Roll MIDI pattern and sample-library clips on the 16-bar arrangement lanes; the legacy decorative instrument/audio lanes are not yet fully connected.
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
 - Per-note velocity and duration editing, quantization and broader MIDI editing (global Piano Roll velocity and note-gate controls are implemented; imported sharps, per-note durations and longer arrangements are not yet represented in the grid).
-- Per-bus mixer channels, pan and mute are implemented for drums, instruments, imported samples and vocal take playback. Individual track channels, configurable sends, inserts, EQ, compression and automation remain required.
+- Per-bus mixer channels, pan and mute are implemented for drums, instruments, imported samples and vocal take playback. Global reverb and delay send levels are adjustable and persisted. Individual track channels, configurable per-channel sends, inserts, EQ, compression and automation remain required.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
 
