@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, setMasterVolume, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -57,8 +57,9 @@ function App() {
   const [notice, setNotice] = useState('Audio engine is the next milestone')
   const [showNotice, setShowNotice] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
 
-  useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName])
+  useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -113,7 +114,7 @@ function App() {
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playNote(midi) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
-        {workspace === 'Mixer' && <ComingWorkspace title="Mixer" description="Balance tracks, shape tone and build depth." icon={SlidersHorizontal} detail="Channel strips, sends, buses and built-in effects are planned for a later milestone." />}
+        {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
       </div>
 
@@ -265,6 +266,27 @@ function BeatWorkspace({onTrigger}:{onTrigger:(voice:DrumVoice)=>void}) {
 
 function WorkspaceTitle({eyebrow,title,subtitle}:{eyebrow:string;title:string;subtitle:string}) {
   return <div className="workspace-title"><span className="section-overline">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>
+}
+
+
+function MixerWorkspace({volume,onVolume}:{volume:number;onVolume:(value:number)=>void}) {
+  return <div className="workspace-page">
+    <WorkspaceTitle eyebrow="OUTPUT & LEVELS" title="Mixer" subtitle="Control the output level of the live studio engine." />
+    <div className="mixer-console">
+      <div className="mixer-channel">
+        <span className="mixer-channel-label">MASTER OUTPUT</span>
+        <div className="mixer-meter"><i style={{height:`${Math.round(volume*100)}%`}} /></div>
+        <input aria-label="Master output volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={event=>onVolume(Number(event.target.value))}/>
+        <strong>{Math.round(volume*100)}%</strong>
+        <span className="mixer-channel-foot">STEREO OUT</span>
+      </div>
+      <div className="mixer-info">
+        <SlidersHorizontal size={22}/>
+        <strong>Master level is connected</strong>
+        <p>This fader controls the actual Web Audio output. Individual track channels, pan, sends, inserts and automation are the next mixer layer.</p>
+      </div>
+    </div>
+  </div>
 }
 
 function ComingWorkspace({title,description,detail,icon:Icon}:{title:string;description:string;detail:string;icon:IconType}) {
