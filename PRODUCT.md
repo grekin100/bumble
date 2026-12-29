@@ -43,6 +43,7 @@ Implemented instrument milestone:
 - User-imported audio samples can be loaded as pitched instruments, decoded from the local sample library at app startup, and played across the keyboard with playback-rate transposition from C4. This is a single-sample keyboard instrument, not a multisampled instrument with key zones or velocity layers.
 - Shared reverb and delay send paths add space and echoes to instrument voices.
 - Drum sequencer pattern is now shared with the main transport, so Play follows the user's saved 16-step pattern rather than a separate hard-coded groove.
+- Beat Maker now includes eight synthesized drum voices: kick, snare, closed hat, open hat, clap, rim, tuned percussion and shaker. The additional voices are available in the shared sequencer, main transport and WAV pattern/song render paths.
 - Adjustable swing is persisted and applied to off-beat 16th-note drum steps in both live playback and rendered beat WAV exports.
 - Sound browser accepts multiple local audio imports, stores the original audio blobs in IndexedDB, and provides per-file preview/removal across reloads on the same device.
 - Export creates a `.bumble.json` session snapshot with project settings, selected instrument, arrangement, piano notes and drum pattern; Import validates and restores those settings and patterns. Imported audio binaries are not embedded in the project file because they remain in the device-local sample library.
