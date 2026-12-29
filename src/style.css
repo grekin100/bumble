@@ -416,3 +416,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .imported-samples button { padding: 6px 9px; border: 1px solid #354057; border-radius: 6px; color: #d5d9e4; background: #161d2b; font-size: 9px; }
 .imported-samples button span { margin-left: 6px; color: #a7b0c2; }
 @media (max-width: 600px) { .sound-controls { align-items: stretch; flex-direction: column; } .import-sample { min-height: 38px; } }
+
+/* Instrument library */
+.instrument-feature { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; padding:22px; margin:16px 0; border:1px solid #51446f; border-radius:13px; background:radial-gradient(ellipse at 85% 15%,#51407855,transparent 48%),linear-gradient(120deg,#1c2031,#171a27); }
+.instrument-feature-copy h2 { margin:7px 0 4px; color:#f4f1ff; font-size:25px; letter-spacing:-.04em; }
+.instrument-feature-copy p { margin:0 0 10px; color:#a9adc0; font-size:11px; }
+.instrument-family { color:#bca9ff; font-size:8px; letter-spacing:.14em; }
+.instrument-feature-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.instrument-feature-actions button { display:flex; align-items:center; gap:6px; padding:9px 12px; border:1px solid #50466b; border-radius:7px; color:#e7e0ff; background:#28243a; font-size:10px; }
+.instrument-keyboard { padding:15px; margin-bottom:24px; border:1px solid var(--line); border-radius:11px; background:var(--panel); }
+.instrument-keyboard-label { margin-bottom:12px; color:#929db1; font-size:8px; letter-spacing:.14em; }
+.instrument-keys { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; height:104px; }
+.instrument-keys button { display:flex; align-items:flex-end; justify-content:center; padding:0 0 9px; border:1px solid #c7c9d4; border-radius:0 0 6px 6px; color:#252638; background:linear-gradient(#fff,#dfe2eb); box-shadow:0 3px 0 #8d91a2; font-size:10px; cursor:pointer; }
+.instrument-keys button:active { transform:translateY(2px); box-shadow:0 1px 0 #8d91a2; }
+.instrument-library-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px; margin:18px 0 12px; }
+.instrument-library-head h2 { margin:5px 0 0; color:#f1f2f8; font-size:17px; }
+.instrument-library-note { color:#929db1; font-size:9px; }
+.instrument-filters { margin-bottom:14px; }
+.instrument-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.instrument-card { display:flex; align-items:center; gap:11px; min-width:0; padding:12px; border:1px solid var(--line); border-radius:9px; text-align:left; background:var(--panel); cursor:pointer; }
+.instrument-card.instrument-selected { border-color:#9a83d8; background:#272239; box-shadow:inset 0 0 0 1px #9a83d844; }
+.instrument-card-icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:9px; color:#d8c9ff; background:#393052; }
+.instrument-card-icon.family-guitar { color:#f1c59a; background:#49352d; }
+.instrument-card-icon.family-piano,.instrument-card-icon.family-keys { color:#9fe2e5; background:#263f48; }
+.instrument-card-icon.family-strings,.instrument-card-icon.family-pad { color:#b8c7ff; background:#303752; }
+.instrument-card-icon.family-bass { color:#ffbd8c; background:#4a342c; }
+.instrument-card-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+.instrument-card-copy strong { overflow:hidden; color:#e9eaf2; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.instrument-card-copy span { overflow:hidden; color:#929db1; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.instrument-load { color:#a99ad3; font-size:7px; letter-spacing:.1em; }
+@media(max-width:680px) { .instrument-grid { grid-template-columns:1fr; } .instrument-feature { padding:16px; } .instrument-feature-actions { width:100%; } .instrument-feature-actions button { flex:1; justify-content:center; } .instrument-keys { height:88px; gap:3px; } }
