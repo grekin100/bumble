@@ -14,22 +14,24 @@ A dark, tactile music workstation: deep ink surfaces, layered graphite panels, r
 - Secondary text: #9AA5B8
 
 ## Layout
-- Portrait: vertically stacked, scrollable quick-creation surface with bottom navigation.
-- Landscape: persistent side rail and a wider work area for multi-panel editing.
-- Specialized workspaces share a common top-level project identity and navigation.
-- Panels use rounded corners, subtle borders and clear density changes between overview and detailed editing.
+- Portrait: vertically stacked, scrollable quick-creation surface with bottom navigation and touch-friendly controls.
+- Landscape and desktop: persistent left navigation, compact project header and multi-panel production surface.
+- Specialized workspaces share one project identity and transport model.
+- Panels use restrained corner radii, subtle full borders and clear density changes between overview and detailed editing.
+- Reflow structurally at breakpoints; do not simply shrink desktop controls.
 
 ## Typography
-Use the Android system sans-serif family. Studio labels are compact and tracked; project names and workspace titles are stronger and larger. Keep functional values legible at phone scale.
+Use a modern, legible sans-serif UI family. Studio labels are compact and tracked; project names and workspace titles are stronger. Functional values remain legible at phone scale.
 
 ## Interaction
 - Navigation remains consistent across workspaces.
-- Touch targets should remain comfortable on phones.
+- Touch targets should remain comfortable on phones; mouse and keyboard remain supported.
 - No decorative transport control may imply real playback before the audio engine exists.
-- Use clear disabled or planned states for capabilities not yet implemented.
+- Use clear planned/disabled states for capabilities not yet implemented.
+- Honor reduced-motion preferences and visible keyboard focus.
 
 ## Responsive behavior
-Reflow rather than simply scale the interface. Portrait prioritizes one-column flow; landscape uses a side rail and multi-column work surfaces. Avoid clipped controls and hidden primary actions.
+Portrait prioritizes one-column flow and bottom navigation. Wide layouts use a side rail and multi-column work surfaces. Avoid clipped controls, hidden primary actions and horizontal page overflow.
 
 ## Current implementation note
-This document describes the intended design language and the first shell. The first build is a starting implementation and still requires device capture, accessibility review and Android build verification.
+The project is a Vite/React TypeScript PWA. The first web milestone is a responsive studio shell; audio playback, recording, instruments, effects, persistence and export are not yet implemented.
