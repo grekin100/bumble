@@ -279,6 +279,28 @@ function WorkspaceTitle({eyebrow,title,subtitle}:{eyebrow:string;title:string;su
 
 
 
+
+function audioBufferToWav(buffer:AudioBuffer) {
+  const channels=buffer.numberOfChannels
+  const frames=buffer.length
+  const bytesPerSample=2
+  const dataSize=frames*channels*bytesPerSample
+  const output=new ArrayBuffer(44+dataSize)
+  const view=new DataView(output)
+  const write=(offset:number,value:string)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i))}
+  write(0,'RIFF'); view.setUint32(4,36+dataSize,true); write(8,'WAVE'); write(12,'fmt ')
+  view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,channels,true)
+  view.setUint32(24,buffer.sampleRate,true); view.setUint32(28,buffer.sampleRate*channels*bytesPerSample,true)
+  view.setUint16(32,channels*bytesPerSample,true); view.setUint16(34,16,true); write(36,'data'); view.setUint32(40,dataSize,true)
+  const channelData=Array.from({length:channels},(_,channel)=>buffer.getChannelData(channel))
+  let offset=44
+  for(let frame=0;frame<frames;frame++)for(let channel=0;channel<channels;channel++){
+    const sample=Math.max(-1,Math.min(1,channelData[channel][frame]))
+    view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2
+  }
+  return new Blob([output],{type:'audio/wav'})
+}
+
 function RecordingWorkspace() {
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -299,12 +321,21 @@ function RecordingWorkspace() {
       const media = new MediaRecorder(stream.current)
       recorder.current = media
       media.ondataavailable = event => { if(event.data.size) chunks.current.push(event.data) }
-      media.onstop = () => {
+      media.onstop = async () => {
         const blob = new Blob(chunks.current,{type:media.mimeType || 'audio/webm'})
-        setRecordingUrl(URL.createObjectURL(blob))
+        try {
+          const context = new AudioContext()
+          const decoded = await context.decodeAudioData(await blob.arrayBuffer())
+          const wav = audioBufferToWav(decoded)
+          setRecordingUrl(URL.createObjectURL(wav))
+          await context.close()
+          setMessage('Take captured and converted to WAV. Preview it below or save it to your device.')
+        } catch {
+          setRecordingUrl(URL.createObjectURL(blob))
+          setMessage('Take captured. WAV conversion was unavailable, so save the browser audio file below.')
+        }
         stream.current?.getTracks().forEach(track=>track.stop())
         stream.current = null
-        setMessage('Take captured. Preview it below or save the audio file to your device.')
       }
       media.start()
       setRecording(true)
@@ -325,7 +356,7 @@ function RecordingWorkspace() {
       <strong>{recording?'Recording your take':'Ready to record'}</strong>
       <p>{message}</p>
       <button className="record-action" onClick={recording?stop:()=>{void start()}}>{recording?'Stop recording':'Start recording'}</button>
-      {recordingUrl && <div className="record-playback"><audio controls src={recordingUrl}/><a href={recordingUrl} download="bumble-take.webm">Save take</a></div>}
+      {recordingUrl && <div className="record-playback"><audio controls src={recordingUrl}/><a href={recordingUrl} download="bumble-take.wav">Save WAV take</a></div>}
     </div>
     <div className="feature-note"><Mic2 size={18}/><div><strong>Microphone capture is active</strong><span>Recordings are currently saved as downloadable takes on this device. Multitrack placement and project-linked take management are still being built.</span></div></div>
   </div>
