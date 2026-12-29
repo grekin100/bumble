@@ -10,6 +10,7 @@ type AudioEngineState = {
   pattern: Record<DrumVoice, number[]>
   reverbSend: GainNode
   delaySend: GainNode
+  delay: DelayNode
   fileSource: AudioBufferSourceNode | null
   buses: Record<string, GainNode>
   panners: Record<string, StereoPannerNode>
@@ -45,11 +46,12 @@ function getEngine(): AudioEngineState {
   const delayReturn=context.createGain();delayReturn.gain.value=.36
   delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
   const buses:Record<string,GainNode>={};const panners:Record<string,StereoPannerNode>={};for(const name of ['drums','instruments','samples','vocals']){const gain=context.createGain();const pan=context.createStereoPanner();gain.gain.value=1;pan.pan.value=0;gain.connect(pan);pan.connect(master);buses[name]=gain;panners[name]=pan}
-  engine = { context, master, reverbSend, delaySend, fileSource: null, buses, panners, clipSources: [], timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  engine = { context, master, reverbSend, delaySend, delay, fileSource: null, buses, panners, clipSources: [], timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
 
 function getBus(name:string) { const e=getEngine();return e.buses[name]??e.master }
+export function setTempoDelay(bpm:number){const e=getEngine();e.delay.delayTime.setTargetAtTime(Math.max(.08,Math.min(1.2,60/Math.max(40,Math.min(240,bpm))*.75)),e.context.currentTime,.05)}
 export function setEffectSends(reverb:number,delay:number){const e=getEngine();e.reverbSend.gain.setTargetAtTime(Math.max(0,Math.min(1,reverb)),e.context.currentTime,.03);e.delaySend.gain.setTargetAtTime(Math.max(0,Math.min(1,delay)),e.context.currentTime,.03)}
 export function setMixerChannel(name:'drums'|'instruments'|'samples'|'vocals',volume:number,pan:number,muted=false) { const e=getEngine();e.buses[name].gain.setTargetAtTime(muted?0:Math.max(0,Math.min(1.5,volume)),e.context.currentTime,.025);e.panners[name].pan.setTargetAtTime(Math.max(-1,Math.min(1,pan)),e.context.currentTime,.025) }
 
