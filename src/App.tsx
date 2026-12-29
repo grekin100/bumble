@@ -71,6 +71,7 @@ function App() {
   const [showNotice, setShowNotice] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
+  const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
 
   useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); setMasterVolume(masterVolume) } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
 
@@ -126,7 +127,7 @@ function App() {
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
-        {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} onTrigger={(voice) => { void triggerDrum(voice) }} />}
+        {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
@@ -138,7 +139,7 @@ function App() {
           <button className="transport-small" aria-label="Stop" disabled={!isPlaying} onClick={() => { stopTransport(); setIsPlaying(false) }} title="Stop playback"><Square size={13} /></button>
           <button className={'transport-play ' + (isPlaying ? 'is-playing' : '')} onClick={() => {
             if (isPlaying) { stopTransport(); setIsPlaying(false); return }
-            void startBeatTransport(tempo, { Kick: [0, 8], Snare: [4, 12], Hat: [0, 2, 4, 6, 8, 10, 12, 14], OpenHat: [7, 15] }).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
+            void startBeatTransport(tempo, drumPattern).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
           }} aria-label={isPlaying ? "Pause" : "Play"}><span /></button>
           <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
@@ -237,14 +238,15 @@ function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:nu
 }
 
 function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory,onPreview}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void;onPreview:(category:string)=>void}) {
-  const [importedSamples,setImportedSamples]=useState<string[]>([])
+  const [importedSamples,setImportedSamples]=useState<File[]>([])
+  const [samplePlaying,setSamplePlaying]=useState<string>('')
   const filteredSounds = useMemo(() => sounds.filter(sound =>
     (category === 'All sounds' || sound.category.toLowerCase().includes(category.toLowerCase())) &&
     (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
   ), [search, category])
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="Browse textures and imported samples, then open Instruments for playable presets built around our melodic-rap and trap sound palette." />
-    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><label className="import-sample">Import audio<input type="file" accept="audio/*" onChange={event=>{const file=event.target.files?.[0];if(file){setImportedSamples(old=>[file.name,...old]);void playAudioFile(file).catch(()=>{});event.target.value=''}}}/></label></div>{importedSamples.length>0&&<div className="imported-samples"><strong>Imported this session</strong>{importedSamples.map((name,index)=><button key={name+index} onClick={()=>setImportedSamples(old=>old.filter((_,i)=>i!==index))}>{name} <span>×</span></button>)}</div>}
+    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><label className="import-sample">Import audio<input type="file" multiple accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac" onChange={event=>{const files=Array.from(event.target.files??[]);const valid=files.filter(file=>file.type.startsWith("audio/")||/\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(file.name));if(valid.length)setImportedSamples(old=>[...valid,...old]);event.target.value=""}}/></label></div>{importedSamples.length>0&&<div className="imported-samples"><strong>Imported samples · {importedSamples.length}</strong>{importedSamples.map((file,index)=><div className="imported-sample-row" key={file.name+file.size+index}><span><strong>{file.name}</strong><small>{(file.size/1048576).toFixed(1)} MB</small></span><button onClick={()=>{setSamplePlaying(file.name);void playAudioFile(file).catch(()=>setSamplePlaying(""))}}>{samplePlaying===file.name?"Playing":"Preview"}</button><button aria-label={"Remove "+file.name} onClick={()=>setImportedSamples(old=>old.filter((_,i)=>i!==index))}>×</button></div>)}</div>}
     <div className="sound-categories">{['All sounds','GUITAR','KEYS','BASS','DRUMS','PADS','STRINGS','PLUCKS'].map(c=><button className={category===c?'chosen':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
     <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>{setSelectedSound(sound.name); onPreview(sound.category)}}>
       <div className={`sound-art ${sound.color}`}><div className="sound-wave">{Array.from({length:18},(_,n)=><i key={n} style={{height:`${18+Math.abs(Math.sin(n*1.7+i)*48)}%`}}/>)}</div><span className="sound-kind">{sound.category}</span></div>
@@ -292,8 +294,7 @@ function PianoWorkspace({onNote,tempo,presetId,brightness,release}:{onNote:(midi
   </div>
 }
 
-function BeatWorkspace({onTrigger,tempo}:{onTrigger:(voice:DrumVoice)=>void;tempo:number}) {
-  const [steps,setSteps]=useLocalState<Record<string,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+function BeatWorkspace({onTrigger,tempo,steps,setSteps}:{onTrigger:(voice:DrumVoice)=>void;tempo:number;steps:Record<DrumVoice,number[]>;setSteps:(value:Record<DrumVoice,number[]>|((old:Record<DrumVoice,number[]>)=>Record<DrumVoice,number[]>))=>void}) {
   const [exporting,setExporting]=useState(false)
   const lanes=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
