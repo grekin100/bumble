@@ -71,3 +71,8 @@ Still required before calling BUMBLE a complete DAW:
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
 
 Do not represent roadmap items as complete. Validate each build and test audio behavior in target browsers before release.
+
+
+### Arrangement clip editing milestone
+- Imported sample lanes now support selecting a one-bar clip, moving it left into a free bar, duplicating it into the next free bar and deleting it. Draw toggles placement/removal; Split duplicates a selected sample block into the adjacent bar when free.
+- Sample clips remain persisted in the local project arrangement and are used by shared transport and the initial 16-bar WAV renderer. Multi-bar resizing, waveform handles, per-clip fades and automation remain future work.
