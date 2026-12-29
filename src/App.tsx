@@ -51,12 +51,14 @@ function App() {
   const [editingName, setEditingName] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedSound, setSelectedSound] = useState('Velvet Guitar')
+  const [soundCategory, setSoundCategory] = useState('All sounds')
   const [notice, setNotice] = useState('Audio engine is the next milestone')
   const [showNotice, setShowNotice] = useState(true)
 
   const filteredSounds = useMemo(() => sounds.filter(sound =>
+    (soundCategory === 'All sounds' || sound.category.toLowerCase().includes(soundCategory.toLowerCase())) &&
     (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
-  ), [search])
+  ), [search, soundCategory])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -83,8 +85,8 @@ function App() {
       <div className="sidebar-bottom">
         <div className="storage-line"><span>LOCAL WORKSPACE</span><span>READY</span></div>
         <div className="storage-track"><span /></div>
-        <button className="nav-item muted"><Settings2 size={17} /><span>Preferences</span></button>
-        <button className="nav-item muted"><CircleHelp size={17} /><span>Help & shortcuts</span></button>
+        <button className="nav-item muted" onClick={() => setNotice("Studio preferences are planned for a later milestone")}><Settings2 size={17} /><span>Preferences</span></button>
+        <button className="nav-item muted" onClick={() => setNotice("Help and keyboard shortcuts will be added as the workspaces mature")}><CircleHelp size={17} /><span>Help & shortcuts</span></button>
         <div className="profile-row"><div className="avatar">B</div><div><strong>BUMBLE Studio</strong><span>Personal workspace</span></div><MoreHorizontal size={17} /></div>
       </div>
     </aside>
@@ -95,7 +97,7 @@ function App() {
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{workspace}</strong></div>
         <div className="topbar-actions">
           <div className="save-state"><span className="save-dot" />Local session</div>
-          <button className="icon-button" aria-label="Help"><CircleHelp size={17} /></button>
+          <button className="icon-button" aria-label="Help" onClick={() => setNotice("Help and keyboard shortcuts will be added as the workspaces mature")}><CircleHelp size={17} /></button>
           <button className="share-button" onClick={() => setNotice('Project export will be added with the audio engine')}>Export <ChevronDown size={14} /></button>
         </div>
       </header>
@@ -108,7 +110,7 @@ function App() {
           onOpen={openWorkspace} onNotice={setNotice}
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
-        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} />}
+        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} />}
         {workspace === 'Piano Roll' && <PianoWorkspace />}
         {workspace === 'Beat Maker' && <BeatWorkspace />}
         {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
@@ -119,9 +121,9 @@ function App() {
       <footer className="transport">
         <div className="transport-left"><button className="transport-project" onClick={() => setWorkspace('Studio')}><Disc3 size={17} /><span>SESSION</span></button><span className="transport-divider" /><span className="transport-muted">No audio loaded</span></div>
         <div className="transport-center">
-          <button className="transport-small" aria-label="Stop"><Square size={13} /></button>
+          <button className="transport-small" aria-label="Stop" disabled title="No audio is playing"><Square size={13} /></button>
           <button className="transport-play" onClick={() => setNotice('Playback will be enabled when the audio engine is implemented')} aria-label="Play"><span /></button>
-          <button className="transport-small" aria-label="More transport options"><MoreHorizontal size={17} /></button>
+          <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
         <div className="transport-right"><span>4/4</span><span className="transport-divider" /><span>{tempo} BPM</span><span className="transport-divider" /><span>00:00:00</span></div>
       </footer>
@@ -206,19 +208,20 @@ function StudioHome(props: {
 }
 
 function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:number)=>void;onNotice:(s:string)=>void}) {
+  const [tool,setTool]=useState('Select')
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SONG STRUCTURE" title="Arrangement" subtitle="Shape the journey. Bring every layer together." />
-    <div className="arrange-toolbar"><div className="toolbar-group"><button className="tool-active"><Command size={15}/> Select</button><button><Square size={14}/> Draw</button><button><WandSparkles size={14}/> Split</button></div><div className="toolbar-group"><span className="tool-label">TEMPO</span><button onClick={()=>setTempo(Math.max(40,tempo-1))}>−</button><strong>{tempo} BPM</strong><button onClick={()=>setTempo(Math.min(240,tempo+1))}>+</button><span className="tool-label">4/4</span></div></div>
+    <div className="arrange-toolbar"><div className="toolbar-group"><button className={tool==="Select"?"tool-active":""} onClick={()=>setTool("Select")}><Command size={15}/> Select</button><button className={tool==="Draw"?"tool-active":""} onClick={()=>setTool("Draw")}><Square size={14}/> Draw</button><button className={tool==="Split"?"tool-active":""} onClick={()=>setTool("Split")}><WandSparkles size={14}/> Split</button></div><div className="toolbar-group"><span className="tool-label">TEMPO</span><button onClick={()=>setTempo(Math.max(40,tempo-1))}>−</button><strong>{tempo} BPM</strong><button onClick={()=>setTempo(Math.min(240,tempo+1))}>+</button><span className="tool-label">4/4</span></div></div>
     <div className="arrange-editor"><div className="arrange-ruler"><span>TRACKS</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{tracks.map(track=><div className="arrange-track" key={track.name}><div className="arrange-track-name"><strong>{track.name}</strong><small>{track.kind}</small></div><div className="arrange-track-lane">{Array.from({length:16},(_,i)=><div key={i} className={`arrange-cell ${track.clips.includes(i%8)?'has-clip '+track.color:''}`}/>)}</div></div>)}</div>
     <div className="feature-note"><AudioWaveform size={18}/><div><strong>Timeline editing is being built</strong><span>Track creation, clip movement, trimming and automation will become interactive in the arrangement milestone.</span></div><button onClick={()=>onNotice('Arrangement editing tools are on the upcoming build list')}>Details</button></div>
   </div>
 }
 
-function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void}) {
+function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void}) {
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
-    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div><button className="outline-button"><SlidersHorizontal size={15}/> Filters</button></div>
-    <div className="sound-categories">{['All sounds','Guitars','Keys','808 & Bass','Drums','Synths','Strings','Textures'].map((c,i)=><button className={i===0?'chosen':''} key={c}>{c}</button>)}</div>
+    <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div></div>
+    <div className="sound-categories">{['All sounds','GUITAR','KEYS','BASS','DRUMS','PADS','STRINGS','PLUCKS'].map(c=><button className={category===c?'chosen':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
     <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>setSelectedSound(sound.name)}>
       <div className={`sound-art ${sound.color}`}><div className="sound-wave">{Array.from({length:18},(_,n)=><i key={n} style={{height:`${18+Math.abs(Math.sin(n*1.7+i)*48)}%`}}/>)}</div><span className="sound-kind">{sound.category}</span></div>
       <div className="sound-info"><strong>{sound.name}</strong><span>{sound.detail}</span></div><span className="sound-select">{selectedSound===sound.name?'SELECTED':'+'}</span>
@@ -229,12 +232,13 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound}:{sear
 
 function PianoWorkspace() {
   const [octave,setOctave]=useState(4)
+  const [toolMode,setToolMode]=useState<'Draw'|'Erase'>('Draw')
   const [active,setActive]=useState<string[]>(['C4-2','E4-4','G4-6','B4-8'])
   const notes=['C','B','A','G','F','E','D','C']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
-    <div className="editor-toolbar"><div className="toolbar-group"><button className="tool-active">Draw</button><button>Erase</button><button>Snap: 1/8 <ChevronDown size={13}/></button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
-    <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>setActive(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])} aria-label={`${notes[row]} note at step ${col+1}`}/ >})}</div>)}</div></div>
+    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
+    <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>setActive(old=>toolMode==='Erase'?old.filter(x=>x!==id):old.includes(id)?old.filter(x=>x!==id):[...old,id])} aria-label={`${notes[row]} note at step ${col+1}`}/ >})}</div>)}</div></div>
     <div className="feature-note"><Music2 size={18}/><div><strong>Interactive note sketch</strong><span>You can toggle note blocks here. MIDI playback, velocity, note length, snapping and audio instruments are next.</span></div></div>
   </div>
 }
