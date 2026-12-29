@@ -15,6 +15,7 @@ type AudioEngineState = {
   buses: Record<string, GainNode>
   panners: Record<string, StereoPannerNode>
   clipSources: AudioBufferSourceNode[]
+  uiTimers: number[]
 }
 
 let engine: AudioEngineState | null = null
@@ -46,7 +47,7 @@ function getEngine(): AudioEngineState {
   const delayReturn=context.createGain();delayReturn.gain.value=.36
   delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(master)
   const buses:Record<string,GainNode>={};const panners:Record<string,StereoPannerNode>={};for(const name of ['drums','instruments','samples','vocals']){const gain=context.createGain();const pan=context.createStereoPanner();gain.gain.value=1;pan.pan.value=0;gain.connect(pan);pan.connect(master);buses[name]=gain;panners[name]=pan}
-  engine = { context, master, reverbSend, delaySend, delay, fileSource: null, buses, panners, clipSources: [], timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
+  engine = { context, master, reverbSend, delaySend, delay, fileSource: null, buses, panners, clipSources: [], uiTimers: [], timer: null, step: 0, nextStepAt: 0, bpm: 120, pattern: defaultPattern }
   return engine
 }
 
@@ -138,7 +139,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
       })
       if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step){const noteVelocity=melody.noteVelocities?.[index]??melody.velocity??.72;const baseStep=60/current.bpm/4;const noteDuration=baseStep*(melody.noteGates?.[index]??(melody.duration??.48)/baseStep);void playInstrumentNote(midi,melody.presetId,noteVelocity,noteDuration,{brightness:melody.brightness,release:melody.release},current.nextStepAt)}})}
       const uiDelay=Math.max(0,(current.nextStepAt-current.context.currentTime)*1000)
-      window.setTimeout(()=>onStep?.(step),uiDelay)
+      if(onStep){let uiTimer=0;uiTimer=window.setTimeout(()=>{onStep(step);current.uiTimers=current.uiTimers.filter(id=>id!==uiTimer)},uiDelay);current.uiTimers.push(uiTimer)}
       current.step = (step + 1) % 16
       if(current.step===0)barIndex=(barIndex+1)%16
       current.nextStepAt += 60 / current.bpm / 4
@@ -151,6 +152,7 @@ export function stopTransport() {
   if (!engine) return
   if (engine.timer !== null) window.clearInterval(engine.timer)
   engine.timer = null
+  engine.uiTimers.forEach(id=>window.clearTimeout(id));engine.uiTimers=[]
   if (engine.fileSource) { try { engine.fileSource.stop() } catch { /* source may have ended */ }; engine.fileSource = null }
   engine.clipSources.forEach(source=>{try{source.stop()}catch{/* source may have ended */}});engine.clipSources=[]
 }
