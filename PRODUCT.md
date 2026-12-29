@@ -82,3 +82,5 @@ Do not represent roadmap items as complete. Validate each build and test audio b
 - Piano Roll notes can now be selected individually and given their own velocity and note length. These overrides are stored locally, applied in the melody loop and shared song transport, and included in MIDI export, full-song WAV rendering and project backup/import. Global velocity and gate remain the defaults for notes without overrides.
 
 - Imported sample lanes include source IN/OUT trim controls (normalized start/end positions). The selected source segment is honoured by live clip playback and full-song WAV rendering, alongside per-lane gain, pan and mute. These are lane-level source trims; individual clip-edge drag handles and per-clip fades remain future work.
+
+- Shared transport now clears pending visual playhead callbacks when stopped or restarted, preventing queued UI ticks from appearing after playback has ended.
