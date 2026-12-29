@@ -232,7 +232,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   return new Blob([array],{type:'audio/wav'})
 }
 
-export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number},sampleClips:{sampleId:string;bars:number[]}[]) {
+export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number},sampleClips:{sampleId:string;bars:number[]}[],effects:{reverb:number;delay:number}={reverb:.24,delay:.16}) {
   const rate=44100
   const safeBpm=Math.max(40,Math.min(240,bpm))
   const stepTime=60/safeBpm/4
@@ -240,6 +240,8 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   const duration=barTime*16
   const offline=new OfflineAudioContext(2,Math.ceil(duration*rate),rate)
   const output=offline.createGain();output.gain.value=.86;output.connect(offline.destination)
+  const reverbSend=offline.createGain();reverbSend.gain.value=Math.max(0,Math.min(1,effects.reverb));const convolver=offline.createConvolver();const impulse=offline.createBuffer(2,Math.floor(rate*1.8),rate);for(let channel=0;channel<2;channel++){const data=impulse.getChannelData(channel);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2.8)}convolver.buffer=impulse;const reverbReturn=offline.createGain();reverbReturn.gain.value=.28;reverbSend.connect(convolver);convolver.connect(reverbReturn);reverbReturn.connect(output)
+  const delaySend=offline.createGain();delaySend.gain.value=Math.max(0,Math.min(1,effects.delay));const delay=offline.createDelay(1.5);delay.delayTime.value=60/safeBpm*.75;const feedback=offline.createGain();feedback.gain.value=.24;const delayReturn=offline.createGain();delayReturn.gain.value=.3;delaySend.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayReturn);delayReturn.connect(output)
   const noiseBuffer=offline.createBuffer(1,Math.ceil(rate*.4),rate)
   const noise=noiseBuffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   for(let bar=0;bar<16;bar++){
@@ -247,9 +249,9 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
       for(const step of pattern[kind]){
         const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
         if(kind==='Kick'){
-          const osc=offline.createOscillator();const amp=offline.createGain();osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+.13);amp.gain.setValueAtTime(.82,at);amp.gain.exponentialRampToValueAtTime(.001,at+.34);osc.connect(amp);amp.connect(output);osc.start(at);osc.stop(at+.36)
+          const osc=offline.createOscillator();const amp=offline.createGain();osc.type='sine';osc.frequency.setValueAtTime(145,at);osc.frequency.exponentialRampToValueAtTime(42,at+.13);amp.gain.setValueAtTime(.82,at);amp.gain.exponentialRampToValueAtTime(.001,at+.34);osc.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(at+.36)
         }else{
-          const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain();source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:6500;const length=kind==='Snare'?.2:kind==='OpenHat'?.34:.06;amp.gain.setValueAtTime(kind==='Snare'?.42:.22,at);amp.gain.exponentialRampToValueAtTime(.001,at+length);source.connect(filter);filter.connect(amp);amp.connect(output);source.start(at);source.stop(at+length+.01)
+          const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain();source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:6500;const length=kind==='Snare'?.2:kind==='OpenHat'?.34:.06;amp.gain.setValueAtTime(kind==='Snare'?.42:.22,at);amp.gain.exponentialRampToValueAtTime(.001,at+length);source.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(at+length+.01)
         }
       }
     }
@@ -259,17 +261,17 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
       const noteDuration=Math.max(.025,Math.min(3,stepTime*Math.max(.08,Math.min(1.5,melody.gate))))
       const sample=melody.presetId.startsWith('sample:')?loadedInstrumentSamples.get(melody.presetId.slice(7)):undefined
       if(sample){
-        const source=offline.createBufferSource();const amp=offline.createGain();source.buffer=sample;source.playbackRate.value=Math.pow(2,(midi-60)/12);amp.gain.value=Math.max(.01,Math.min(1,melody.velocity))*.24;source.connect(amp);amp.connect(output);source.start(at);source.stop(Math.min(duration,at+noteDuration+1))
+        const source=offline.createBufferSource();const amp=offline.createGain();source.buffer=sample;source.playbackRate.value=Math.pow(2,(midi-60)/12);amp.gain.value=Math.max(.01,Math.min(1,melody.velocity))*.24;source.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(Math.min(duration,at+noteDuration+1))
       }else{
         const preset=INSTRUMENT_PRESETS.find(item=>item.id===melody.presetId)??INSTRUMENT_PRESETS[0]
         const osc=offline.createOscillator();const filter=offline.createBiquadFilter();const amp=offline.createGain();const frequency=440*Math.pow(2,(midi-69)/12);const peak=Math.max(.015,Math.min(1,melody.velocity))*.22
         osc.type=preset.wave;osc.frequency.setValueAtTime(frequency,at);filter.type='lowpass';filter.frequency.value=preset.cutoff*(.35+Math.max(0,Math.min(1,melody.brightness))*1.45);filter.Q.value=preset.resonance
         amp.gain.setValueAtTime(.0001,at);amp.gain.linearRampToValueAtTime(peak,at+preset.attack);amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),at+preset.attack+preset.decay);amp.gain.setTargetAtTime(.0001,at+Math.max(noteDuration,preset.attack+preset.decay),Math.max(.025,melody.release/4))
-        osc.connect(filter);filter.connect(amp);amp.connect(output);osc.start(at);osc.stop(Math.min(duration,at+noteDuration+melody.release*2))
+        osc.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(Math.min(duration,at+noteDuration+melody.release*2))
       }
     })
   }
-  sampleClips.forEach(clip=>{const buffer=loadedInstrumentSamples.get(clip.sampleId);if(!buffer)return;clip.bars.forEach(bar=>{if(bar<0||bar>=16)return;const source=offline.createBufferSource();source.buffer=buffer;source.connect(output);const at=bar*barTime;source.start(at);source.stop(Math.min(duration,at+buffer.duration))})})
+  sampleClips.forEach(clip=>{const buffer=loadedInstrumentSamples.get(clip.sampleId);if(!buffer)return;clip.bars.forEach(bar=>{if(bar<0||bar>=16)return;const source=offline.createBufferSource();source.buffer=buffer;source.connect(output);source.connect(reverbSend);source.connect(delaySend);const at=bar*barTime;source.start(at);source.stop(Math.min(duration,at+buffer.duration))})})
   const rendered=await offline.startRendering()
   const channels=rendered.numberOfChannels,frames=rendered.length,bytes=2,size=frames*channels*bytes
   const array=new ArrayBuffer(44+size),view=new DataView(array)
