@@ -38,7 +38,7 @@ The sound system must support emotional guitar-led melodic music, dark melodic t
 ## Current status
 Implemented instrument milestone:
 - 42 selectable built-in synthesized presets across piano, electric keys, guitar-style plucks, strings, pads, plucks, bass and melodic leads. The expanded original palette adds FM metallic bells and glass droplets, cassette-worn electric keys, reverse-choir and opal-choir pads, chorus guitar and ghost-harmonic layers, breathy leads, dusty pianos, Reese and Phantom 808 basses, and warm mallet tones.
-- Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset.
+- Dedicated Instruments workspace with family filters, preset loading, note audition keys and persistent selected preset. The 42-preset library also supports text search and locally saved favourites.
 - Piano Roll audition and melody looping use the selected instrument.
 - User-imported audio samples can be loaded as pitched instruments, decoded from the local sample library at app startup, and played across the keyboard with playback-rate transposition from C4. This is a single-sample keyboard instrument, not a multisampled instrument with key zones or velocity layers.
 - Shared reverb and delay send paths add space and echoes to instrument voices.
