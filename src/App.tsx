@@ -141,7 +141,7 @@ function App() {
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} patternClips={patternClips} setPatternClips={setPatternClips} pattern={drumPattern} swing={drumSwing} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} effects={effectSends} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} onPatterns={(category)=>{const id=category==='BASS'?'dark-808':category==='GUITAR'?'nylon-guitar':category==='KEYS'?'tape-rhodes':category==='STRINGS'?'cinematic-strings':category==='PADS'?'angel-pad':category==='PLUCKS'?'glass-pluck':'sad-lead';setSelectedInstrument(id);setWorkspace('Pattern Library')}} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} onPatterns={()=>setWorkspace('Pattern Library')} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
-        {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} onAdd={(clip)=>{setPatternClips(old=>[...old,clip]);if(clip.kind==='Melody')setSelectedInstrument(clip.presetId??selectedInstrument)setWorkspace('Arrange');setNotice('Added '+clip.name+' to the Studio arrangement at bar '+(clip.bar+1)+'.')}} onNotice={setNotice} />}
+        {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} onAdd={(clip)=>{setPatternClips(old=>[...old,clip]);if(clip.kind==='Melody')setSelectedInstrument(clip.presetId??selectedInstrument)setWorkspace('Arrange');setNotice('Added '+clip.name+' to the Studio arrangement at bar '+(clip.bar+1)+'.')}} />}
         {workspace === 'Piano Roll' && <PianoWorkspace transportStep={transportStep} tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} onVelocity={setPianoVelocity} onGate={setPianoGate} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,pianoVelocity,pianoGate*(60/tempo/4),{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace transportStep={transportStep} tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
@@ -420,9 +420,6 @@ function BeatWorkspace({onTrigger,tempo,steps,setSteps,swing,setSwing,transportS
 }
 
 
-type PatternKind = 'Melody' | 'Drums'
-const PATTERN_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
-const PATTERN_SCALE = [0,2,4,5,7,9,11]
 const PATTERN_TEMPLATES = [
 {id:'slow',name:'Slow emotional arpeggio',kind:'Melody',steps:[0,4,7,10,12,15],degrees:[0,2,4,2,1,4],detail:'Spacious notes with room for a vocal.'},
 {id:'rolling',name:'Rolling arpeggio',kind:'Melody',steps:[0,2,4,6,8,10,12,14],degrees:[0,2,4,5,4,2,1,2],detail:'Even eighth-note movement.'},
@@ -462,8 +459,7 @@ const PATTERN_TEMPLATES = [
 {id:'rim-ghost',name:'Rim ghost notes',kind:'Drums',steps:[3,7,11,14],detail:'Light rim accents around the backbeat.'},
 {id:'fill-roll',name:'End-of-bar fill',kind:'Drums',steps:[0,4,8,12,13,14,15],detail:'A simple build into the next bar.'}
 ]
-const PATTERN_DRUMS:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
-function PatternLibraryWorkspace({presetId,onPreset,onAdd,onNotice}:{presetId:string;onPreset:(id:string)=>void;onAdd:(clip:PatternClip)=>void;onNotice:(message:string)=>void}) {
+function PatternLibraryWorkspace({presetId,onPreset,onAdd}:{presetId:string;onPreset:(id:string)=>void;onAdd:(clip:PatternClip)=>void}) {
  const [kind,setKind]=useState<'Melody'|'Drums'>('Melody')
  const [stage,setStage]=useState<'Browse'|'Templates'>('Browse')
  const [target,setTarget]=useState('All instruments')
