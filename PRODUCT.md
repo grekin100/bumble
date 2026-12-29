@@ -54,11 +54,11 @@ Implemented foundations:
 - Independent stereo mixer buses for drums, instruments, imported samples and recorded vocal takes, each with persisted volume, pan and mute controls.
 - Arrangement sample lanes backed by the local sample library; sample clips can be placed on a 16-bar lane and are triggered by the shared multi-bar transport.
 - Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
-- Piano Roll has persistent velocity and note-gate controls, uses the chosen velocity/gate for audition and playback, and exports those values into Standard MIDI note events. It can import Standard MIDI files with tempo recovery and natural-note placement into the current one-bar grid.
+- Piano Roll has persistent velocity and note-gate controls, uses the chosen velocity/gate for audition and playback, and exports those values into Standard MIDI note events. Standard MIDI import recovers tempo, natural-note placement, average note velocity and average note duration into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
 - Editable arrangement clip blocks and add-track interaction.
 - Local browser persistence for project name, tempo, mood, piano notes, drum pattern and arrangement.
-- Microphone recording through MediaRecorder, with WAV conversion/download where the browser supports decoding.
+- Microphone recording through MediaRecorder, with WAV conversion/download where the browser supports decoding. Recorded takes can be auditioned through the vocal mixer bus and saved into the reusable local sample library.
 - Master output gain control connected to the Web Audio master bus.
 
 Still required before calling BUMBLE a complete DAW:
