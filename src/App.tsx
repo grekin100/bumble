@@ -244,7 +244,7 @@ function ArrangeWorkspace({tempo,setTempo,onNotice,pattern,swing,presetId,bright
   const [selectedSampleClip,setSelectedSampleClip]=useState<{sampleId:string;bar:number}|null>(null)
   const [samples,setSamples]=useState<StoredSample[]>([])
   const [selectedSample,setSelectedSample]=useState('')
-  const [sampleTracks,setSampleTracks]=useLocalState<{sampleId:string;name:string;clips:number[];volume?:number;pan?:number;muted?:boolean;trimStart?:number;trimEnd?:number}[]>('bumble:sampleArrangement',[])
+  const [sampleTracks,setSampleTracks]=useLocalState<{sampleId:string;name:string;clips:number[];volume?:number;pan?:number;muted?:boolean;solo?:boolean;trimStart?:number;trimEnd?:number}[]>('bumble:sampleArrangement',[])
   const [rendering,setRendering]=useState(false)
   useEffect(()=>{void listSamples().then(items=>{setSamples(items);if(items[0])setSelectedSample(old=>old||items[0].id)})},[])
   return <div className="workspace-page">
