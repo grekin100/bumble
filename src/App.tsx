@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Command, Disc3, Drum, FileAudio, FolderOpen, Headphones, Library, ListMusic,
-  Mic2, MoreHorizontal, Music2, Plus, Search, Settings2, SlidersHorizontal,
+  Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
+  Mic2, MoreHorizontal, Music2, Search, Settings2, SlidersHorizontal,
   Sparkles, Square, WandSparkles, Waves, X
 } from 'lucide-react'
 
