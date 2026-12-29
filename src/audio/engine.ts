@@ -165,7 +165,7 @@ export function setMasterVolume(value: number) {
   e.master.gain.setTargetAtTime(normalized, e.context.currentTime, 0.025)
 }
 
-export async function playAudioFile(file: File) {
+export async function playAudioFile(file: File, bus:'samples'|'vocals'='samples') {
   await resumeAudio()
   const e = getEngine()
   const decoded = await e.context.decodeAudioData(await file.arrayBuffer())
