@@ -139,8 +139,8 @@ function App() {
           onOpen={openWorkspace} onNotice={setNotice}
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} patternClips={patternClips} setPatternClips={setPatternClips} pattern={drumPattern} swing={drumSwing} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} effects={effectSends} />}
-        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
-        {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
+        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} onPatterns={(category)=>{const id=category==='BASS'?'dark-808':category==='GUITAR'?'nylon-guitar':category==='KEYS'?'tape-rhodes':category==='STRINGS'?'cinematic-strings':category==='PADS'?'angel-pad':category==='PLUCKS'?'glass-pluck':'sad-lead';setSelectedInstrument(id);setWorkspace('Pattern Library')}} />}
+        {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} onPatterns={()=>setWorkspace('Pattern Library')} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
         {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} onAdd={(clip)=>{setPatternClips(old=>[...old,clip]);if(clip.kind==='Melody'&&clip.notes&&clip.steps){const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];localStorage.setItem('bumble:pianoNotes',JSON.stringify(clip.notes.map((midi,i)=>names[midi%12]+(Math.floor(midi/12)-1)+'-'+clip.steps![i])));setSelectedInstrument(clip.presetId??selectedInstrument)}setWorkspace('Arrange');setNotice('Added '+clip.name+' to the Studio arrangement at bar '+(clip.bar+1)+'.')}} onNotice={setNotice} />}
         {workspace === 'Piano Roll' && <PianoWorkspace transportStep={transportStep} tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} onVelocity={setPianoVelocity} onGate={setPianoGate} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,pianoVelocity,pianoGate*(60/tempo/4),{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace transportStep={transportStep} tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
@@ -260,7 +260,7 @@ function ArrangeWorkspace({tempo,setTempo,onNotice,patternClips,setPatternClips,
   </div>
 }
 
-function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory,onPreview}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void;onPreview:(category:string)=>void}) {
+function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory,onPreview,onPatterns}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void;onPreview:(category:string)=>void;onPatterns:(category:string)=>void}) {
   const [importedSamples,setImportedSamples]=useState<StoredSample[]>([])
   const [samplePlaying,setSamplePlaying]=useState<string>('')
   const [sampleMessage,setSampleMessage]=useState('')
@@ -282,7 +282,7 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
 }
 
 
-function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
+function InstrumentsWorkspace({selected,onSelect,onPatterns,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;onPatterns:()=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
   const [family,setFamily]=useState('All')
   const [presetSearch,setPresetSearch]=useState('')
   const [favorites,setFavorites]=useLocalState<string[]>('bumble:favouritePresets',[])
