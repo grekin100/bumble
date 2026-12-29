@@ -94,7 +94,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
     osc.frequency.exponentialRampToValueAtTime(42, now + 0.13)
     amp.gain.setValueAtTime(level * 0.9, now)
     amp.gain.exponentialRampToValueAtTime(0.001, now + 0.34)
-    osc.connect(amp); amp.connect(getBus('drums')); osc.start(now); osc.stop(now + 0.36)
+    osc.connect(amp); amp.connect(getBus('drums')); amp.connect(e.reverbSend); osc.start(now); osc.stop(now + 0.36)
     return
   }
   const length = e.context.sampleRate * (kind === 'Snare' ? 0.19 : kind === 'OpenHat' ? 0.34 : 0.055)
@@ -109,7 +109,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   filter.frequency.value = kind === 'Snare' ? 900 : 6500
   amp.gain.setValueAtTime(level * (kind === 'Snare' ? 0.48 : 0.24), now)
   amp.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'Snare' ? 0.2 : kind === 'OpenHat' ? 0.34 : 0.06))
-  source.connect(filter); filter.connect(amp); amp.connect(getBus('drums'))
+  source.connect(filter); filter.connect(amp); amp.connect(getBus('drums')); amp.connect(e.reverbSend); amp.connect(e.delaySend)
   source.start(now)
 }
 
@@ -178,7 +178,7 @@ export async function playAudioFile(file: File, bus:'samples'|'vocals'='samples'
   if (e.fileSource) { try { e.fileSource.stop() } catch { /* source may have ended */ } }
   const source = e.context.createBufferSource()
   source.buffer = decoded
-  source.connect(getBus(bus))
+  source.connect(getBus(bus));source.connect(e.reverbSend);source.connect(e.delaySend)
   e.fileSource = source
   source.onended = () => { if (e.fileSource === source) e.fileSource = null }
   source.start()
@@ -270,7 +270,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
 ]
 
 export function unregisterInstrumentSample(id:string) { loadedInstrumentSamples.delete(id) }
-function scheduleSampleClip(id:string,when:number){const buffer=loadedInstrumentSamples.get(id);if(!buffer)return;const e=getEngine();const source=e.context.createBufferSource();source.buffer=buffer;source.connect(getBus('samples'));source.start(Math.max(e.context.currentTime,when));e.clipSources.push(source);source.onended=()=>{e.clipSources=e.clipSources.filter(item=>item!==source)}}
+function scheduleSampleClip(id:string,when:number){const buffer=loadedInstrumentSamples.get(id);if(!buffer)return;const e=getEngine();const source=e.context.createBufferSource();source.buffer=buffer;source.connect(getBus('samples'));source.connect(e.reverbSend);source.connect(e.delaySend);source.start(Math.max(e.context.currentTime,when));e.clipSources.push(source);source.onended=()=>{e.clipSources=e.clipSources.filter(item=>item!==source)}}
 
 export async function registerInstrumentSample(id:string, blob:Blob) {
   const e=getEngine()
