@@ -109,7 +109,7 @@ function App() {
           onOpen={openWorkspace} onNotice={setNotice}
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
-        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} />}
+        {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const wave: OscillatorType = category === 'BASS' ? 'sawtooth' : category === 'PADS' ? 'sine' : category === 'PLUCKS' ? 'square' : 'triangle'; void playNote(category === 'BASS' ? 36 : 60, 0.55, 0.7, wave) }} />}
         {workspace === 'Piano Roll' && <PianoWorkspace onNote={(midi) => { void playNote(midi) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
@@ -219,7 +219,7 @@ function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:nu
   </div>
 }
 
-function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void}) {
+function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,category,setCategory,onPreview}:{search:string;setSearch:(s:string)=>void;selectedSound:string;setSelectedSound:(s:string)=>void;category:string;setCategory:(s:string)=>void;onPreview:(category:string)=>void}) {
   const filteredSounds = useMemo(() => sounds.filter(sound =>
     (category === 'All sounds' || sound.category.toLowerCase().includes(category.toLowerCase())) &&
     (sound.name + sound.category + sound.detail).toLowerCase().includes(search.toLowerCase())
@@ -228,11 +228,11 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
     <WorkspaceTitle eyebrow="SOUND BROWSER" title="Find your sound." subtitle="A growing collection of instruments, textures and samples for every direction." />
     <div className="sound-controls"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search guitars, 808s, keys, textures..." /></div></div>
     <div className="sound-categories">{['All sounds','GUITAR','KEYS','BASS','DRUMS','PADS','STRINGS','PLUCKS'].map(c=><button className={category===c?'chosen':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
-    <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>setSelectedSound(sound.name)}>
+    <div className="sound-grid">{filteredSounds.map((sound,i)=><button className={`sound-card ${selectedSound===sound.name?'sound-selected':''}`} key={sound.name} onClick={()=>{setSelectedSound(sound.name); onPreview(sound.category)}}>
       <div className={`sound-art ${sound.color}`}><div className="sound-wave">{Array.from({length:18},(_,n)=><i key={n} style={{height:`${18+Math.abs(Math.sin(n*1.7+i)*48)}%`}}/>)}</div><span className="sound-kind">{sound.category}</span></div>
       <div className="sound-info"><strong>{sound.name}</strong><span>{sound.detail}</span></div><span className="sound-select">{selectedSound===sound.name?'SELECTED':'+'}</span>
     </button>)}</div>
-    <div className="feature-note"><Library size={18}/><div><strong>Sound library foundation</strong><span>These are sample catalogue entries for the interface. Original, licensed sound packs and audition playback will be added with the instrument engine.</span></div></div>
+    <div className="feature-note"><Library size={18}/><div><strong>Sound library foundation</strong><span>These starter sounds now audition through built-in synth voices. The production library will grow into original and properly licensed guitar, piano, strings, 808 and drum packs.</span></div></div>
   </div>
 }
 
