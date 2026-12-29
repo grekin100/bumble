@@ -440,7 +440,27 @@ const PATTERN_TEMPLATES = [
 {id:'sixteenth',name:'Sixteenth hat roll',kind:'Drums',steps:Array.from({length:16},(_,i)=>i),detail:'Continuous sixteenth-note energy.'},
 {id:'skip',name:'Skipped hats',kind:'Drums',steps:[0,2,5,6,8,11,12,15],detail:'Broken hats with gaps.'},
 {id:'open',name:'Offbeat open hats',kind:'Drums',steps:[2,6,10,14],detail:'Open hat accents between kicks.'},
-{id:'perc',name:'Syncopated percussion',kind:'Drums',steps:[3,7,11,15],detail:'Light percussion between main hits.'}
+{id:'perc',name:'Syncopated percussion',kind:'Drums',steps:[3,7,11,15],detail:'Light percussion between main hits.'},
+{id:'chord-stabs',name:'Offbeat chord stabs',kind:'Melody',steps:[2,6,10,14],degrees:[0,2,4,2],detail:'Short chord accents between the beats.'},
+{id:'ascending',name:'Ascending lift',kind:'Melody',steps:[0,2,5,8,10,13],degrees:[0,1,2,4,5,6],detail:'Builds upward into a hook.'},
+{id:'resolve',name:'Descending resolve',kind:'Melody',steps:[0,3,6,10,14],degrees:[5,4,2,1,0],detail:'A falling phrase that resolves home.'},
+{id:'hook',name:'Syncopated hook',kind:'Melody',steps:[0,3,4,7,11,12,15],degrees:[0,2,4,3,2,1,0],detail:'A memorable off-grid melodic motif.'},
+{id:'long-short',name:'Long-short phrasing',kind:'Melody',steps:[0,6,7,11,13],degrees:[0,3,2,4,1],detail:'Held notes followed by quick replies.'},
+{id:'dotted',name:'Dotted pulse',kind:'Melody',steps:[0,3,6,9,12,15],degrees:[0,2,4,5,4,2],detail:'A repeating dotted rhythmic feel.'},
+{id:'octave',name:'Octave bounce',kind:'Melody',steps:[0,4,6,8,12,14],degrees:[0,7,0,7,2,7],detail:'Alternates low roots and octave lifts.'},
+{id:'sparse',name:'Three-note space',kind:'Melody',steps:[0,7,13],degrees:[0,4,2],detail:'Minimal notes with lots of breathing room.'},
+{id:'flourish',name:'Sixteenth flourish',kind:'Melody',steps:[0,1,3,4,6,7,9,12,14],degrees:[0,1,2,4,3,2,4,5,4],detail:'Quick decorative runs between anchors.'},
+{id:'rolling-chords',name:'Rolling chord cascade',kind:'Melody',steps:[0,2,4,7,9,11,14],degrees:[0,2,4,6,4,2,1],detail:'Flowing chord tones across the bar.'},
+{id:'drill-kick',name:'Drill kick bounce',kind:'Drums',steps:[0,5,7,10,13],detail:'Uneven low-end accents with forward motion.'},
+{id:'bounce-kick',name:'Bouncy kick',kind:'Drums',steps:[0,3,8,11,14],detail:'A playful syncopated low-end groove.'},
+{id:'half-snare',name:'Half-time snare',kind:'Drums',steps:[8],detail:'A single strong backbeat anchor.'},
+{id:'double-snare',name:'Double snare accents',kind:'Drums',steps:[4,7,12,15],detail:'Extra snare pickups and responses.'},
+{id:'triplet-hats',name:'Triplet hat accents',kind:'Drums',steps:[0,3,5,8,11,13],detail:'Rolling triplet-inspired hat accents.'},
+{id:'stutter-hats',name:'Stutter hat bursts',kind:'Drums',steps:[0,1,2,6,8,9,10,14,15],detail:'Short stutters and quick bursts.'},
+{id:'open-sync',name:'Syncopated open hats',kind:'Drums',steps:[3,7,11,14],detail:'Open hat accents with unexpected gaps.'},
+{id:'shaker-pulse',name:'Shaker pulse',kind:'Drums',steps:[0,2,3,6,8,10,11,14],detail:'A moving shaker with subtle skips.'},
+{id:'rim-ghost',name:'Rim ghost notes',kind:'Drums',steps:[3,7,11,14],detail:'Light rim accents around the backbeat.'},
+{id:'fill-roll',name:'End-of-bar fill',kind:'Drums',steps:[0,4,8,12,13,14,15],detail:'A simple build into the next bar.'}
 ]
 const PATTERN_DRUMS:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
 function PatternLibraryWorkspace({presetId,onPreset,onAdd,onNotice}:{presetId:string;onPreset:(id:string)=>void;onAdd:(clip:PatternClip)=>void;onNotice:(message:string)=>void}) {
