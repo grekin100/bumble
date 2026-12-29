@@ -84,3 +84,5 @@ Do not represent roadmap items as complete. Validate each build and test audio b
 - Imported sample lanes include source IN/OUT trim controls (normalized start/end positions). The selected source segment is honoured by live clip playback and full-song WAV rendering, alongside per-lane gain, pan and mute. These are lane-level source trims; individual clip-edge drag handles and per-clip fades remain future work.
 
 - Shared transport now clears pending visual playhead callbacks when stopped or restarted, preventing queued UI ticks from appearing after playback has ended.
+
+- Sample lanes also support Solo. Soloing one lane temporarily mutes the other sample lanes in both shared live playback and full-song WAV rendering; mute and solo states are stored with the project.
