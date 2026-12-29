@@ -449,10 +449,11 @@ function PatternLibraryWorkspace({presetId,onPreset,drumSteps,setDrumSteps,onNot
  const items=PATTERN_TEMPLATES.filter(item=>item.kind===kind)
  const active=PATTERN_TEMPLATES.find(item=>item.id===template)??items[0]
  const noteFor=(degree:number)=>{const midi=PATTERN_NOTES.indexOf(key)+PATTERN_SCALE[degree%7]+Math.floor(degree/7)*12+octave*12;return PATTERN_NOTES[midi%12]+(Math.floor(midi/12)-1)}
- const notes=active.steps.map((step,index)=>noteFor((active as {degrees?:number[]}).degrees?.[index]??0)+'-'+step)
+ const displayedSteps=active.steps.map((step,index)=>(step+((variation*(index+1))%3)-1+16)%16).sort((a,b)=>a-b)
+ const notes=displayedSteps.map((step,index)=>noteFor((active as {degrees?:number[]}).degrees?.[index]??0)+'-'+step)
  const apply=()=>{
   if(kind==='Drums'){
-   if(target==='All instruments')setDrumSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15],Clap:[4,12],Rim:[],Perc:[3,11],Shaker:[2,6,10,14]})
+   if(target==='All instruments')setDrumSteps({...drumSteps,Kick:active.id==='four'?displayedSteps:[0,8],Snare:active.id==='backbeat'?displayedSteps:[4,12],Hat:active.id==='eighth'||active.id==='sixteenth'||active.id==='skip'?displayedSteps:[0,2,4,6,8,10,12,14]})
    else setDrumSteps({...drumSteps,[target as DrumVoice]:displayedSteps})
    onNotice('Loaded '+active.name+(target==='All instruments'?' full kit pattern':' into '+target)+'.')
   }else{
