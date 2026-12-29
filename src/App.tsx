@@ -38,6 +38,15 @@ const sounds = [
   { name: 'Dusty Breaks', category: 'DRUMS', detail: 'Tight punch · textured hats', color: 'orange' },
 ]
 
+
+function useLocalState<T>(key:string, initial:T) {
+  const [value,setValue] = useState<T>(() => {
+    try { const stored=localStorage.getItem(key); return stored ? JSON.parse(stored) as T : initial } catch { return initial }
+  })
+  useEffect(() => { try { localStorage.setItem(key,JSON.stringify(value)) } catch { /* storage may be unavailable */ } },[key,value])
+  return [value,setValue] as const
+}
+
 function Brand() {
   return <div className="brand-lockup">
     <div className="brand-mark"><AudioWaveform size={21} strokeWidth={2.5} /></div>
@@ -212,7 +221,7 @@ function StudioHome(props: {
 
 function ArrangeWorkspace({tempo,setTempo,onNotice}:{tempo:number;setTempo:(n:number)=>void;onNotice:(s:string)=>void}) {
   const [tool,setTool]=useState('Select')
-  const [sessionTracks,setSessionTracks]=useState(tracks)
+  const [sessionTracks,setSessionTracks]=useLocalState('bumble:arrangement',tracks)
   const [selectedClip,setSelectedClip]=useState('')
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="SONG STRUCTURE" title="Arrangement" subtitle="Shape the journey. Bring every layer together." />
@@ -243,7 +252,7 @@ function PianoWorkspace({onNote,tempo}:{onNote:(midi:number)=>void;tempo:number}
   const [octave,setOctave]=useState(4)
   const [toolMode,setToolMode]=useState<'Draw'|'Erase'>('Draw')
   const [melodyPlaying,setMelodyPlaying]=useState(false)
-  const [active,setActive]=useState<string[]>(['C4-2','E4-4','G4-6','B4-8'])
+  const [active,setActive]=useLocalState<string[]>('bumble:pianoNotes',['C4-2','E4-4','G4-6','B4-8'])
   const notes=['C','B','A','G','F','E','D','C']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
@@ -254,7 +263,7 @@ function PianoWorkspace({onNote,tempo}:{onNote:(midi:number)=>void;tempo:number}
 }
 
 function BeatWorkspace({onTrigger}:{onTrigger:(voice:DrumVoice)=>void}) {
-  const [steps,setSteps]=useState<Record<string,number[]>>({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+  const [steps,setSteps]=useLocalState<Record<string,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
   const lanes=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
