@@ -115,7 +115,7 @@ export async function triggerDrum(kind: DrumVoice, velocity = 0.85, scheduledAt?
   source.start(now)
 }
 
-export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number}, sampleClips?:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[]) {
+export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice, number[]>, onStep?: (step: number) => void, swing = 0, melody?:{notes:number[];steps:number[];presetId:string;brightness?:number;release?:number;velocity?:number;duration?:number;noteVelocities?:number[];noteGates?:number[]}, sampleClips?:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[]) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
@@ -136,7 +136,7 @@ export async function startBeatTransport(bpm: number, pattern: Record<DrumVoice,
           void triggerDrum(kind,.85,swungAt)
         }
       })
-      if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step)void playInstrumentNote(midi,melody.presetId,melody.velocity??.72,melody.duration??.48,{brightness:melody.brightness,release:melody.release},current.nextStepAt)})}
+      if(melody){melody.notes.forEach((midi,index)=>{if(Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))===step){const noteVelocity=melody.noteVelocities?.[index]??melody.velocity??.72;const baseStep=60/current.bpm/4;const noteDuration=baseStep*(melody.noteGates?.[index]??(melody.duration??.48)/baseStep);void playInstrumentNote(midi,melody.presetId,noteVelocity,noteDuration,{brightness:melody.brightness,release:melody.release},current.nextStepAt)}})}
       const uiDelay=Math.max(0,(current.nextStepAt-current.context.currentTime)*1000)
       window.setTimeout(()=>onStep?.(step),uiDelay)
       current.step = (step + 1) % 16
@@ -232,7 +232,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
   return new Blob([array],{type:'audio/wav'})
 }
 
-export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number},sampleClips:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[],effects:{reverb:number;delay:number}={reverb:.24,delay:.16}) {
+export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]>,swing:number,melody:{notes:number[];steps:number[];presetId:string;velocity:number;gate:number;brightness:number;release:number;noteVelocities?:number[];noteGates?:number[]},sampleClips:{sampleId:string;bars:number[];volume?:number;pan?:number;muted?:boolean}[],effects:{reverb:number;delay:number}={reverb:.24,delay:.16}) {
   const rate=44100
   const safeBpm=Math.max(40,Math.min(240,bpm))
   const stepTime=60/safeBpm/4
@@ -258,13 +258,13 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
     melody.notes.forEach((midi,index)=>{
       const step=Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))
       const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
-      const noteDuration=Math.max(.025,Math.min(3,stepTime*Math.max(.08,Math.min(1.5,melody.gate))))
+      const noteGate=melody.noteGates?.[index]??melody.gate;const noteVelocity=melody.noteVelocities?.[index]??melody.velocity;const noteDuration=Math.max(.025,Math.min(3,stepTime*Math.max(.08,Math.min(1.5,noteGate))))
       const sample=melody.presetId.startsWith('sample:')?loadedInstrumentSamples.get(melody.presetId.slice(7)):undefined
       if(sample){
-        const source=offline.createBufferSource();const amp=offline.createGain();source.buffer=sample;source.playbackRate.value=Math.pow(2,(midi-60)/12);amp.gain.value=Math.max(.01,Math.min(1,melody.velocity))*.24;source.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(Math.min(duration,at+noteDuration+1))
+        const source=offline.createBufferSource();const amp=offline.createGain();source.buffer=sample;source.playbackRate.value=Math.pow(2,(midi-60)/12);amp.gain.value=Math.max(.01,Math.min(1,noteVelocity))*.24;source.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);source.start(at);source.stop(Math.min(duration,at+noteDuration+1))
       }else{
         const preset=INSTRUMENT_PRESETS.find(item=>item.id===melody.presetId)??INSTRUMENT_PRESETS[0]
-        const osc=offline.createOscillator();const filter=offline.createBiquadFilter();const amp=offline.createGain();const frequency=440*Math.pow(2,(midi-69)/12);const peak=Math.max(.015,Math.min(1,melody.velocity))*.22
+        const osc=offline.createOscillator();const filter=offline.createBiquadFilter();const amp=offline.createGain();const frequency=440*Math.pow(2,(midi-69)/12);const peak=Math.max(.015,Math.min(1,noteVelocity))*.22
         osc.type=preset.wave;osc.frequency.setValueAtTime(frequency,at);filter.type='lowpass';filter.frequency.value=preset.cutoff*(.35+Math.max(0,Math.min(1,melody.brightness))*1.45);filter.Q.value=preset.resonance
         amp.gain.setValueAtTime(.0001,at);amp.gain.linearRampToValueAtTime(peak,at+preset.attack);amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),at+preset.attack+preset.decay);amp.gain.setTargetAtTime(.0001,at+Math.max(noteDuration,preset.attack+preset.decay),Math.max(.025,melody.release/4))
         osc.connect(filter);filter.connect(amp);amp.connect(output);amp.connect(reverbSend);amp.connect(delaySend);osc.start(at);osc.stop(Math.min(duration,at+noteDuration+melody.release*2))
