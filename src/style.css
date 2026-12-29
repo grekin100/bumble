@@ -446,3 +446,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .instrument-card-copy span { overflow:hidden; color:#929db1; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
 .instrument-load { color:#a99ad3; font-size:7px; letter-spacing:.1em; }
 @media(max-width:680px) { .instrument-grid { grid-template-columns:1fr; } .instrument-feature { padding:16px; } .instrument-feature-actions { width:100%; } .instrument-feature-actions button { flex:1; justify-content:center; } .instrument-keys { height:88px; gap:3px; } }
+
+.instrument-macros { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0 0 13px; padding:14px; border:1px solid var(--line); border-radius:10px; background:#111724; }
+.instrument-macros label { display:flex; flex-direction:column; gap:9px; }
+.instrument-macros label span { display:flex; justify-content:space-between; color:#9aa6bb; font-size:8px; letter-spacing:.12em; }
+.instrument-macros label strong { color:#d9ceff; font-size:9px; letter-spacing:0; }
+.instrument-macros input { width:100%; accent-color:#a88bff; }
+@media(max-width:520px) { .instrument-macros { grid-template-columns:1fr; } }
