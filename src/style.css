@@ -500,3 +500,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .pattern-note-preview span{padding:6px 9px;border:1px solid rgba(159,137,255,.25);border-radius:7px;background:rgba(143,112,255,.1);font-size:11px;font-weight:700}
 .pattern-library-page .instrument-feature-actions{flex-wrap:wrap}
 @media(max-width:600px){.pattern-step-preview{gap:2px}.pattern-preview-step i{height:20px}.pattern-preview-step span{font-size:8px}.pattern-preview-panel{padding:12px}.pattern-controls{padding:12px}}
+
+
+.pattern-mode-switch{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 20px}
+.pattern-mode-switch button{min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:10px;background:#171d2a;color:#cbd3e1;font-size:11px;font-weight:700}
+.pattern-mode-switch button.tool-active{border-color:#7964bd;background:#29233f;color:#e7ddff}
+.pattern-sound-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:11px;margin:16px 0 24px}
+.pattern-sound-card{display:flex;min-height:150px;flex-direction:column;align-items:flex-start;gap:9px;padding:15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171d2a,#101521);color:var(--white);text-align:left}
+.pattern-sound-card:hover,.pattern-sound-card.instrument-selected{border-color:var(--violet);background:#211d32}
+.pattern-sound-card strong{font-size:13px}.pattern-sound-card small{color:var(--soft);font-size:10px;line-height:1.5}
+.pattern-sound-card .instrument-card-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:10px}
+.pattern-open{margin-top:auto;color:#b9a8ff;font-size:9px;font-weight:800;letter-spacing:.08em}
+.pattern-browse-button{min-height:40px;margin:10px 0 16px;padding:0 15px;border:1px solid #6d5aab;border-radius:10px;background:#29233f;color:#e8deff;font-size:11px;font-weight:700}
+.pattern-delete{margin-top:6px;padding:4px 8px;border:1px solid #583e4a;border-radius:6px;background:#281a24;color:#ffb4c1;font-size:9px}
+.pattern-arrange-track .arrange-track-name{flex-direction:column;align-items:flex-start;gap:4px}
+.pattern-arrange-track .arrange-track-name strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pattern-arrange-track .arrange-track-lane .arrange-cell{min-height:42px}
+@media(max-width:700px){.pattern-sound-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pattern-sound-card{min-height:136px;padding:11px}.pattern-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pattern-template{min-height:122px;padding:11px}.pattern-browse-button{width:100%}.pattern-mode-switch button{flex:1}}
+@media(max-width:390px){.pattern-sound-grid{grid-template-columns:1fr}.pattern-template-grid{grid-template-columns:1fr}}
