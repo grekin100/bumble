@@ -237,7 +237,7 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   const safeBpm=Math.max(40,Math.min(240,bpm))
   const stepTime=60/safeBpm/4
   const barTime=stepTime*16
-  const duration=barTime*16
+  const duration=barTime*16+3.2
   const offline=new OfflineAudioContext(2,Math.ceil(duration*rate),rate)
   const output=offline.createGain();output.gain.value=.86;output.connect(offline.destination)
   const reverbSend=offline.createGain();reverbSend.gain.value=Math.max(0,Math.min(1,effects.reverb));const convolver=offline.createConvolver();const impulse=offline.createBuffer(2,Math.floor(rate*1.8),rate);for(let channel=0;channel<2;channel++){const data=impulse.getChannelData(channel);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2.8)}convolver.buffer=impulse;const reverbReturn=offline.createGain();reverbReturn.gain.value=.28;reverbSend.connect(convolver);convolver.connect(reverbReturn);reverbReturn.connect(output)
