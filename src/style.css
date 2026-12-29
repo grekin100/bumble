@@ -63,6 +63,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .topbar { height: 67px; flex: 0 0 67px; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; border-bottom: 1px solid #202738; background: #0c1019; }
 .breadcrumb { display: flex; align-items: center; gap: 9px; color: #78849a; font-size: 11px; }
 .breadcrumb strong { color: #e5e8f0; font-weight: 600; }
+.project-import{position:relative;display:inline-flex;align-items:center;cursor:pointer}.project-import input{display:none}
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
 .save-state { display: flex; align-items: center; gap: 7px; color: #9ba7b8; font-size: 10px; }
 .save-dot, .session-status span { width: 6px; height: 6px; border-radius: 50%; background: #83d7a6; }
