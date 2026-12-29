@@ -199,14 +199,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .toolbar-group strong { color: #e9eaf0; font-size: 10px; }
 .tool-label { color: #7d8aa0; font-size: 8px; letter-spacing: .1em; }
 .arrange-editor, .step-sequencer { overflow-x: auto; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.arrange-ruler, .arrange-track { min-width: 730px; display: grid; grid-template-columns: 150px repeat(16,minmax(0,1fr)); gap: 3px; }
+.arrange-ruler { min-width: 730px; display: grid; grid-template-columns: 150px repeat(16,minmax(0,1fr)); gap: 3px; }
+.arrange-track { min-width: 730px; display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 3px; }
 .arrange-ruler { padding-bottom: 9px; color: #78869b; font-size: 8px; text-align: center; border-bottom: 1px solid var(--line); }
 .arrange-ruler span:first-child { text-align: left; }
 .arrange-track { min-height: 60px; align-items: center; border-bottom: 1px solid #252e40; }
 .arrange-track-name { display: flex; flex-direction: column; gap: 4px; }
 .arrange-track-name strong { font-size: 10px; }
 .arrange-track-name small { color: #8190a6; font-size: 8px; }
-.arrange-track-lane { height: 38px; display: grid; grid-column: span 16; grid-template-columns: repeat(16,minmax(0,1fr)); gap: 3px; }
+.arrange-track-lane { height: 38px; display: grid; grid-template-columns: repeat(16,minmax(0,1fr)); gap: 3px; }
 .arrange-cell { border-radius: 4px; background: #1b2230; }
 .arrange-cell.has-clip.lilac { background: #493b69; }
 .arrange-cell.has-clip.cyan { background: #28505a; }
