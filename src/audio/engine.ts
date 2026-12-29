@@ -135,14 +135,14 @@ export function stopTransport() {
   engine.timer = null
 }
 
-export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand') {
+export async function startMelodyLoop(notes: number[], bpm: number, presetId='felt-grand', controls:{brightness?:number;release?:number}={}) {
   await resumeAudio()
   stopTransport()
   const e = getEngine()
   const sequence = notes.length ? notes : [60, 64, 67, 64]
   const stepMs = (60 / Math.max(40, Math.min(240, bpm)) / 4) * 1000
   let index = 0
-  void playInstrumentNote(sequence[index],presetId)
+  void playInstrumentNote(sequence[index],presetId,.72,.48,controls)
   index = (index + 1) % sequence.length
   e.timer = window.setInterval(() => {
     void playInstrumentNote(sequence[index],presetId)
@@ -251,7 +251,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
   {id:'hollow-lead',name:'Hollow Lead',family:'Lead',character:'Dark, rounded melodic lead',wave:'square',attack:.018,decay:.25,sustain:.58,release:.3,cutoff:1400,resonance:2}
 ]
 
-export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48) {
+export async function playInstrumentNote(midi:number, presetId='felt-grand', velocity=.72, duration=.48, controls:{brightness?:number;release?:number}={}) {
   await resumeAudio()
   const e=getEngine()
   const preset=INSTRUMENT_PRESETS.find(item=>item.id===presetId) ?? INSTRUMENT_PRESETS[0]
@@ -260,13 +260,15 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
   const amp=e.context.createGain()
   const filter=e.context.createBiquadFilter()
   filter.type='lowpass'
-  filter.frequency.setValueAtTime(preset.cutoff,now)
+  const brightness=Math.max(0,Math.min(1,controls.brightness??.55))
+  const release=Math.max(.05,Math.min(2.5,controls.release??preset.release))
+  filter.frequency.setValueAtTime(preset.cutoff*(.35+brightness*1.45),now)
   filter.Q.value=preset.resonance
   const peak=Math.max(.015,Math.min(1,velocity))*.22
   amp.gain.setValueAtTime(.0001,now)
   amp.gain.linearRampToValueAtTime(peak,now+preset.attack)
   amp.gain.linearRampToValueAtTime(Math.max(.0001,peak*preset.sustain),now+preset.attack+preset.decay)
-  amp.gain.setTargetAtTime(.0001,now+Math.max(duration,preset.attack+preset.decay),Math.max(.025,preset.release/4))
+  amp.gain.setTargetAtTime(.0001,now+Math.max(duration,preset.attack+preset.decay),Math.max(.025,release/4))
   filter.connect(amp);amp.connect(e.master)
   if(preset.family==='Pad'||preset.family==='Strings'||preset.family==='Guitar'||preset.family==='Piano') amp.connect(e.reverbSend)
   if(preset.family==='Pluck'||preset.family==='Lead'||preset.family==='Keys') amp.connect(e.delaySend)
@@ -275,7 +277,7 @@ export async function playInstrumentNote(midi:number, presetId='felt-grand', vel
   osc.frequency.setValueAtTime(frequency,now)
   if(preset.glide) osc.frequency.exponentialRampToValueAtTime(frequency*.72,now+.16)
   osc.detune.value=preset.detune ?? 0
-  osc.connect(filter);osc.start(now);osc.stop(now+Math.max(duration,preset.attack+preset.decay)+preset.release*2)
+  osc.connect(filter);osc.start(now);osc.stop(now+Math.max(duration,preset.attack+preset.decay)+release*2)
   if(preset.bell) {
     const overtone=e.context.createOscillator()
     const bellAmp=e.context.createGain()
