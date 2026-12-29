@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { startBeatTransport, stopTransport, triggerDrum, playNote, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -110,7 +110,7 @@ function App() {
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const wave: OscillatorType = category === 'BASS' ? 'sawtooth' : category === 'PADS' ? 'sine' : category === 'PLUCKS' ? 'square' : 'triangle'; void playNote(category === 'BASS' ? 36 : 60, 0.55, 0.7, wave) }} />}
-        {workspace === 'Piano Roll' && <PianoWorkspace onNote={(midi) => { void playNote(midi) }} />}
+        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playNote(midi) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
         {workspace === 'Mixer' && <ComingWorkspace title="Mixer" description="Balance tracks, shape tone and build depth." icon={SlidersHorizontal} detail="Channel strips, sends, buses and built-in effects are planned for a later milestone." />}
@@ -236,16 +236,17 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
   </div>
 }
 
-function PianoWorkspace({onNote}:{onNote:(midi:number)=>void}) {
+function PianoWorkspace({onNote,tempo}:{onNote:(midi:number)=>void;tempo:number}) {
   const [octave,setOctave]=useState(4)
   const [toolMode,setToolMode]=useState<'Draw'|'Erase'>('Draw')
+  const [melodyPlaying,setMelodyPlaying]=useState(false)
   const [active,setActive]=useState<string[]>(['C4-2','E4-4','G4-6','B4-8'])
   const notes=['C','B','A','G','F','E','D','C']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
-    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
+    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button><button className="tool-active" onClick={()=>{if(melodyPlaying){stopTransport();setMelodyPlaying(false);return} const pitch:Record<string,number>={C:60,D:62,E:64,F:65,G:67,A:69,B:71}; const sequence=active.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])).map(id=>{const key=id.split('-')[0].replace(/[0-9]/g,'');return pitch[key]??60}); void startMelodyLoop(sequence,tempo).then(()=>setMelodyPlaying(true))}}>{melodyPlaying?'Stop melody':'Play melody'}</button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
     <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>{setActive(old=>toolMode==='Erase'?old.filter(x=>x!==id):old.includes(id)?old.filter(x=>x!==id):[...old,id]); if(toolMode==='Draw') onNote(60 + (7-row)*2)}} aria-label={`${notes[row]} note at step ${col+1}`}/>})}</div>)}</div></div>
-    <div className="feature-note"><Music2 size={18}/><div><strong>Auditionable melody sketch</strong><span>Tap an empty piano-roll cell to hear a synthesized note. Note placement is still a one-bar sketch; note lengths, velocity and instrument selection are next.</span></div></div>
+    <div className="feature-note"><Music2 size={18}/><div><strong>Auditionable melody sketch</strong><span>Tap cells to audition synthesized notes, then use Play melody to loop the notes in step order at the session tempo.</span></div></div>
   </div>
 }
 
