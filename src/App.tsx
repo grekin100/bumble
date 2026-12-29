@@ -113,7 +113,7 @@ function App() {
         <div className="topbar-actions">
           <div className="save-state"><span className="save-dot" />Saved on this device</div>
           <button className="icon-button" aria-label="Help" onClick={() => setNotice("Help and keyboard shortcuts will be added as the workspaces mature")}><CircleHelp size={17} /></button>
-          <button className="share-button" onClick={() => setNotice('Project export will be added with the audio engine')}>Export <ChevronDown size={14} /></button>
+          <button className="share-button" onClick={() => { try { const read=(key:string,fallback:unknown)=>{const raw=localStorage.getItem(key);if(!raw)return fallback;try{return JSON.parse(raw)}catch{return raw}}; const project={format:"BUMBLE_PROJECT",version:1,exportedAt:new Date().toISOString(),name:projectName,tempo,mood,masterVolume,selectedInstrument,instrumentBrightness,instrumentRelease,drumSwing,drumPattern,arrangement:read("bumble:arrangement",tracks),pianoNotes:read("bumble:pianoNotes",["C4-2","E4-4","G4-6","B4-8"])}; const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=(projectName.trim().replace(/[^a-z0-9-_]+/gi,"-")||"bumble-session")+".bumble.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);setNotice("Project settings and MIDI pattern exported. Imported audio files are not embedded yet.")}catch{setNotice("Project export failed in this browser.")} }}>Export project <ChevronDown size={14} /></button>
         </div>
       </header>
 
