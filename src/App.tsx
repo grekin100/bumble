@@ -10,6 +10,7 @@ import {
 
 type Workspace = 'Studio' | 'Arrange' | 'Sounds' | 'Instruments' | 'Pattern Library' | 'Piano Roll' | 'Beat Maker' | 'Record' | 'Mixer' | 'Master'
 type IconType = typeof AudioLines
+type PatternClip = {id:string;name:string;bar:number;kind:'Melody'|'Drums';presetId?:string;notes?:number[];steps?:number[];drumVoice?:DrumVoice;drumSteps?:number[];velocity?:number;brightness?:number;release?:number}
 
 const nav: { label: Workspace; icon: IconType; group: string }[] = [
   { label: 'Studio', icon: AudioWaveform, group: 'CREATE' },
@@ -79,6 +80,7 @@ function App() {
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
   const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15],Clap:[4,12],Rim:[],Perc:[3,11],Shaker:[2,6,10,14]})
   const [drumSwing,setDrumSwing] = useLocalState('bumble:drumSwing',0)
+  const [patternClips,setPatternClips] = useLocalState<PatternClip[]>('bumble:patternClips',[])
   const [mixerChannels,setMixerChannels] = useLocalState<Record<string,{volume:number;pan:number;muted:boolean}>>('bumble:mixerChannels',{drums:{volume:1,pan:0,muted:false},instruments:{volume:1,pan:0,muted:false},samples:{volume:1,pan:0,muted:false},vocals:{volume:1,pan:0,muted:false}})
   const [effectSends,setEffectSendsState] = useLocalState('bumble:effectSends',{reverb:.24,delay:.16})
 
@@ -136,10 +138,10 @@ function App() {
           editingName={editingName} setEditingName={setEditingName}
           onOpen={openWorkspace} onNotice={setNotice}
         />}
-        {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} pattern={drumPattern} swing={drumSwing} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} effects={effectSends} />}
+        {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} patternClips={patternClips} setPatternClips={setPatternClips} pattern={drumPattern} swing={drumSwing} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} effects={effectSends} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
         {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
-        {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} drumSteps={drumPattern} setDrumSteps={setDrumPattern} onNotice={setNotice} />}
+        {workspace === 'Pattern Library' && <PatternLibraryWorkspace presetId={selectedInstrument} onPreset={setSelectedInstrument} onAdd={(clip)=>{setPatternClips(old=>[...old,clip]);setWorkspace('Arrange');setNotice('Added '+clip.name+' to the Studio arrangement at bar '+(clip.bar+1)+'.')}} onNotice={setNotice} />}
         {workspace === 'Piano Roll' && <PianoWorkspace transportStep={transportStep} tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} velocity={pianoVelocity} gate={pianoGate} onVelocity={setPianoVelocity} onGate={setPianoGate} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,pianoVelocity,pianoGate*(60/tempo/4),{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace transportStep={transportStep} tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
@@ -153,7 +155,7 @@ function App() {
           <button className="transport-small" aria-label="Stop" disabled={!isPlaying} onClick={() => { stopTransport(); setIsPlaying(false) }} title="Stop playback"><Square size={13} /></button>
           <button className={'transport-play ' + (isPlaying ? 'is-playing' : '')} onClick={() => {
             if (isPlaying) { stopTransport(); setIsPlaying(false); setTransportStep(-1); return }
-            void (async()=>{try{const stored=localStorage.getItem('bumble:pianoNotes');const piano=stored?JSON.parse(stored) as string[]:[];const ordered=Array.isArray(piano)?piano.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])):[];const noteParamsRaw=localStorage.getItem("bumble:pianoNoteParams");const noteParams=noteParamsRaw?JSON.parse(noteParamsRaw) as Record<string,{velocity?:number;gate?:number}>:{};const melody={notes:ordered.map(id=>noteToMidi(id.split('-')[0])),steps:ordered.map(id=>Number(id.split('-')[1])),presetId:selectedInstrument,brightness:instrumentBrightness,release:instrumentRelease,velocity:pianoVelocity,duration:pianoGate*(60/tempo/4),noteVelocities:ordered.map(id=>noteParams[id]?.velocity??pianoVelocity),noteGates:ordered.map(id=>noteParams[id]?.gate??pianoGate)};const sampleRaw=localStorage.getItem('bumble:sampleArrangement');const sampleTracks=sampleRaw?JSON.parse(sampleRaw) as {sampleId:string;clips:number[];volume?:number;pan?:number;muted?:boolean;solo?:boolean;trimStart?:number;trimEnd?:number}[]:[];const soloActive=Array.isArray(sampleTracks)&&sampleTracks.some(track=>track.solo);const sampleClips=Array.isArray(sampleTracks)?sampleTracks.map(track=>({sampleId:track.sampleId,bars:Array.isArray(track.clips)?track.clips:[],volume:track.volume??1,pan:track.pan??0,muted:(track.muted??false)||(soloActive&&!track.solo),trimStart:track.trimStart??0,trimEnd:track.trimEnd??1})):[];await startBeatTransport(tempo,drumPattern,(step)=>setTransportStep(step),drumSwing,melody,sampleClips);setIsPlaying(true)}catch{setNotice('Audio could not start. Tap Play again or check browser audio permissions.')}})()
+            void (async()=>{try{const stored=localStorage.getItem('bumble:pianoNotes');const piano=stored?JSON.parse(stored) as string[]:[];const ordered=Array.isArray(piano)?piano.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])):[];const noteParamsRaw=localStorage.getItem("bumble:pianoNoteParams");const noteParams=noteParamsRaw?JSON.parse(noteParamsRaw) as Record<string,{velocity?:number;gate?:number}>:{};const melody={notes:ordered.map(id=>noteToMidi(id.split('-')[0])),steps:ordered.map(id=>Number(id.split('-')[1])),presetId:selectedInstrument,brightness:instrumentBrightness,release:instrumentRelease,velocity:pianoVelocity,duration:pianoGate*(60/tempo/4),noteVelocities:ordered.map(id=>noteParams[id]?.velocity??pianoVelocity),noteGates:ordered.map(id=>noteParams[id]?.gate??pianoGate)};const sampleRaw=localStorage.getItem('bumble:sampleArrangement');const sampleTracks=sampleRaw?JSON.parse(sampleRaw) as {sampleId:string;clips:number[];volume?:number;pan?:number;muted?:boolean;solo?:boolean;trimStart?:number;trimEnd?:number}[]:[];const soloActive=Array.isArray(sampleTracks)&&sampleTracks.some(track=>track.solo);const sampleClips=Array.isArray(sampleTracks)?sampleTracks.map(track=>({sampleId:track.sampleId,bars:Array.isArray(track.clips)?track.clips:[],volume:track.volume??1,pan:track.pan??0,muted:(track.muted??false)||(soloActive&&!track.solo),trimStart:track.trimStart??0,trimEnd:track.trimEnd??1})):[];await startBeatTransport(tempo,drumPattern,(step)=>setTransportStep(step),drumSwing,melody,sampleClips,patternClips);setIsPlaying(true)}catch{setNotice('Audio could not start. Tap Play again or check browser audio permissions.')}})()
           }} aria-label={isPlaying ? "Pause" : "Play"}><span /></button>
           <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
@@ -439,39 +441,48 @@ const PATTERN_TEMPLATES = [
 {id:'perc',name:'Syncopated percussion',kind:'Drums',steps:[3,7,11,15],detail:'Light percussion between main hits.'}
 ]
 const PATTERN_DRUMS:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
-function PatternLibraryWorkspace({presetId,onPreset,drumSteps,setDrumSteps,onNotice}:{presetId:string;onPreset:(id:string)=>void;drumSteps:Record<DrumVoice,number[]>;setDrumSteps:(value:Record<DrumVoice,number[]>)=>void;onNotice:(message:string)=>void}) {
- const [kind,setKind]=useState<PatternKind>('Melody')
+function PatternLibraryWorkspace({presetId,onPreset,onAdd,onNotice}:{presetId:string;onPreset:(id:string)=>void;onAdd:(clip:PatternClip)=>void;onNotice:(message:string)=>void}) {
+ const [kind,setKind]=useState<'Melody'|'Drums'>('Melody')
+ const [stage,setStage]=useState<'Browse'|'Templates'>('Browse')
  const [target,setTarget]=useState('All instruments')
  const [template,setTemplate]=useState('slow')
  const [key,setKey]=useState('C')
  const [octave,setOctave]=useState(4)
  const [variation,setVariation]=useState(0)
- const items=PATTERN_TEMPLATES.filter(item=>item.kind===kind)
- const active=PATTERN_TEMPLATES.find(item=>item.id===template)??items[0]
- const noteFor=(degree:number)=>{const midi=PATTERN_NOTES.indexOf(key)+PATTERN_SCALE[degree%7]+Math.floor(degree/7)*12+octave*12;return PATTERN_NOTES[midi%12]+(Math.floor(midi/12)-1)}
- const displayedSteps=active.steps.map((step,index)=>(step+((variation*(index+1))%3)-1+16)%16).sort((a,b)=>a-b)
- const notes=displayedSteps.map((step,index)=>noteFor((active as {degrees?:number[]}).degrees?.[index]??0)+'-'+step)
- const apply=()=>{
-  if(kind==='Drums'){
-   if(target==='All instruments')setDrumSteps({...drumSteps,Kick:active.id==='four'?displayedSteps:[0,8],Snare:active.id==='backbeat'?displayedSteps:[4,12],Hat:active.id==='eighth'||active.id==='sixteenth'||active.id==='skip'?displayedSteps:[0,2,4,6,8,10,12,14]})
-   else setDrumSteps({...drumSteps,[target as DrumVoice]:displayedSteps})
-   onNotice('Loaded '+active.name+(target==='All instruments'?' full kit pattern':' into '+target)+'.')
-  }else{
-   localStorage.setItem('bumble:pianoNotes',JSON.stringify(notes));localStorage.setItem('bumble:pianoNoteParams','{}')
-   window.dispatchEvent(new Event('bumble:sync-local-state'))
-   onNotice('Loaded '+active.name+' in '+key+' at octave '+octave+'. Open Piano Roll to edit.')
-  }
+ const [previewing,setPreviewing]=useState(false)
+ const timers=useRef<number[]>([])
+ const stopPreview=()=>{timers.current.forEach(id=>window.clearTimeout(id));timers.current=[];setPreviewing(false)}
+ useEffect(()=>()=>{timers.current.forEach(id=>window.clearTimeout(id))},[])
+ const patterns=PATTERN_TEMPLATES.filter(item=>item.kind===kind)
+ const active=patterns.find(item=>item.id===template)??patterns[0]
+ const drumVoices:DrumVoice[]=['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker']
+ const presets=INSTRUMENT_PRESETS
+ const preset=presets.find(item=>item.id===presetId)??presets[0]
+ const noteFor=(degree:number)=>{const scale=[0,2,4,5,7,9,11];const roots=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];const midi=roots.indexOf(key)+scale[degree%7]+Math.floor(degree/7)*12+octave*12;return {midi,label:roots[midi%12]+(Math.floor(midi/12)-1)}}
+ const generated=active.steps.map((step,index)=>(step+((variation*(index+1))%3)-1+16)%16).sort((a,b)=>a-b)
+ const degrees=(active as {degrees?:number[]}).degrees??generated.map((_,i)=>i%5)
+ const notes=generated.map((step,index)=>({step,...noteFor(degrees[index]??0)}))
+ const preview=()=>{
+  stopPreview();setPreviewing(true)
+  const stepMs=60000/120/4
+  for(let step=0;step<16;step++){const at=step*stepMs;const id=window.setTimeout(()=>{if(kind==='Drums'){if(generated.includes(step))void triggerDrum(target==='All instruments'?'Kick':target as DrumVoice)}else{const note=notes.find(item=>item.step===step);if(note)void playInstrumentNote(note.midi,presetId,.76,.22)}} ,at);timers.current.push(id)}
+  timers.current.push(window.setTimeout(()=>setPreviewing(false),stepMs*17))
+ }
+ const add=()=>{
+  stopPreview()
+  const clip:PatternClip=kind==='Melody'?{id:'pattern-'+Date.now(),name:preset.name+' · '+active.name,bar:0,kind,presetId,notes:notes.map(item=>item.midi),steps:notes.map(item=>item.step),velocity:.76,brightness:.55,release:.55}:{id:'pattern-'+Date.now(),name:target+' · '+active.name,bar:0,kind,drumVoice:(target==='All instruments'?'Kick':target) as DrumVoice,drumSteps:generated,velocity:.85}
+  onAdd(clip)
  }
  return <div className="workspace-page pattern-library-page">
-  <WorkspaceTitle eyebrow="RHYTHM & PHRASE LIBRARY" title="Find your pattern." subtitle="Every sound gets a vocabulary of rhythms. Choose the sound, change its key or pitch, preview a pattern and load it into your session."/>
-  <div className="instrument-feature"><div className="instrument-feature-copy"><span className="section-overline">PATTERN BUILDER</span><h2>{kind==='Melody'?(INSTRUMENT_PRESETS.find(p=>p.id===presetId)?.name??'Selected instrument'):'Drum & percussion patterns'}</h2><p>{kind==='Melody'?'Patterns for melodies, chords, arpeggios and bass phrases.':'Separate rhythm templates for all eight drum voices.'}</p><span className="instrument-family">{kind==='Melody'?'MELODIC · KEY & PITCH':'PERCUSSION · 16-STEP GRID'}</span></div><div className="instrument-feature-actions"><button className={kind==='Melody'?'tool-active':''} onClick={()=>{setKind('Melody');setTemplate('slow');setTarget('All instruments')}}>Melodic sounds</button><button className={kind==='Drums'?'tool-active':''} onClick={()=>{setKind('Drums');setTemplate('four');setTarget('All instruments')}}>Drums & percussion</button></div></div>
-  <div className="pattern-controls">
-   {kind==='Melody'?<><label>INSTRUMENT<select value={presetId} onChange={e=>onPreset(e.target.value)}>{INSTRUMENT_PRESETS.map(p=><option key={p.id} value={p.id}>{p.name} · {p.family}</option>)}</select></label><label>KEY<select value={key} onChange={e=>setKey(e.target.value)}>{PATTERN_NOTES.filter(n=>!n.includes('#')).map(n=><option key={n}>{n}</option>)}</select></label><label>PITCH / OCTAVE<select value={octave} onChange={e=>setOctave(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>C{n}</option>)}</select></label></>:<label>DRUM VOICE<select value={target} onChange={e=>setTarget(e.target.value)}>{['All instruments',...PATTERN_DRUMS].map(n=><option key={n}>{n}</option>)}</select></label>}
-  </div>
-  <div className="instrument-library-head"><div><span className="section-overline">READY-MADE RHYTHMS</span><h2>{items.length} templates</h2></div><button className="outline-button" onClick={()=>{setVariation(v=>v+1)}}>Generate variation ↗</button></div>
-  <div className="pattern-template-grid">{items.map(item=><button key={item.id} className={'pattern-template '+(template===item.id?'instrument-selected':'')} onClick={()=>setTemplate(item.id)}><strong>{item.name}</strong><span>{item.detail}</span><small>{item.steps.length} hits · 1 bar</small></button>)}</div>
-  <div className="pattern-preview-panel"><div className="instrument-library-head"><div><span className="section-overline">PATTERN PREVIEW</span><h2>{active.name}</h2></div><span className="instrument-library-note">{kind==='Melody'?key+' · octave '+octave:'16 steps · '+target}</span></div><div className="pattern-step-preview">{Array.from({length:16},(_,i)=><div key={i} className={'pattern-preview-step '+(displayedSteps.includes(i)?'active':'')}><span>{i+1}</span><i/></div>)}</div>{kind==='Melody'&&<div className="pattern-note-preview">{displayedSteps.map((step,i)=><span key={step}>{noteFor((active as {degrees?:number[]}).degrees?.[i]??0)}</span>)}</div>}<div className="instrument-feature-actions"><button className="outline-button" onClick={()=>{setTemplate(items[(items.findIndex(x=>x.id===template)+1)%items.length].id);setVariation(v=>v+1)}}>Next rhythm</button><button className="tool-active" onClick={apply}>Load into {kind==='Melody'?'Piano Roll':'Beat Maker'}</button></div></div>
-  <div className="feature-note"><Sparkles size={18}/><div><strong>Templates are starting points, not limits</strong><span>Patterns transpose across keys and octaves. Each drum voice can be programmed independently. Curated patterns plus variations give you a growing library; no finite preset list can contain every rhythm that can be invented.</span></div></div>
+  <WorkspaceTitle eyebrow="SOUND & RHYTHM EXPLORER" title={stage==='Browse'?'Choose a sound.':active.name} subtitle={stage==='Browse'?'Tap any instrument or drum to open its rhythm and phrase templates. Preview each pattern before adding it to your production.':'Explore variations, audition the actual sound, then add your chosen pattern to the arrangement.'}/>
+  <div className="pattern-mode-switch"><button className={kind==='Melody'?'tool-active':''} onClick={()=>{stopPreview();setKind('Melody');setStage('Browse')}}>Instruments & melodies</button><button className={kind==='Drums'?'tool-active':''} onClick={()=>{stopPreview();setKind('Drums');setStage('Browse')}}>Beats & percussion</button></div>
+  {stage==='Browse'?<>{kind==='Melody'?<><div className="pattern-controls"><label>FILTER BY FAMILY<select value={target} onChange={e=>setTarget(e.target.value)}>{['All instruments','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead'].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="pattern-sound-grid">{presets.filter(p=>target==='All instruments'||p.family===target).map(p=><button key={p.id} className={'pattern-sound-card '+(p.id===presetId?'instrument-selected':'')} onClick={()=>{onPreset(p.id);setTemplate('slow');setStage('Templates')}}><span className={'instrument-card-icon family-'+p.family.toLowerCase()}><AudioWaveform size={20}/></span><strong>{p.name}</strong><small>{p.family} · {p.character}</small><span className="pattern-open">CHOOSE RHYTHMS →</span></button>)}</div></>:<><div className="pattern-controls"><label>DRUM VOICE<select value={target} onChange={e=>setTarget(e.target.value)}>{['All instruments',...drumVoices].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="pattern-sound-grid">{drumVoices.map(voice=><button key={voice} className="pattern-sound-card" onClick={()=>{setTarget(voice);setTemplate(voice==='Kick'?'four':voice==='Snare'?'backbeat':voice==='Hat'?'eighth':voice==='OpenHat'?'open':'perc');setStage('Templates')}}><span className="instrument-card-icon family-bass"><Drum size={20}/></span><strong>{voice}</strong><small>Individual {voice.toLowerCase()} rhythm patterns</small><span className="pattern-open">CHOOSE RHYTHMS →</span></button>)}</div></>}</>:<><button className="outline-button" onClick={()=>{stopPreview();setStage('Browse')}}>← Back to sounds</button><div className="instrument-feature"><div className="instrument-feature-copy"><span className="section-overline">SELECTED SOUND</span><h2>{kind==='Melody'?preset.name:target}</h2><p>{kind==='Melody'?preset.family+' · '+preset.character:'Choose a rhythm for this individual drum voice.'}</p><span className="instrument-family">{kind==='Melody'?'MELODY · CHORDS · ARPEGGIOS':'DRUM RHYTHM · 16 STEPS'}</span></div><div className="instrument-feature-actions"><button className={previewing?'tool-active':''} onClick={preview}>{previewing?'Previewing…':'▶ Preview rhythm'}</button><button onClick={stopPreview}>Stop</button></div></div>
+  <div className="pattern-controls">{kind==='Melody'&&<><label>KEY<select value={key} onChange={e=>setKey(e.target.value)}>{['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].map(x=><option key={x}>{x}</option>)}</select></label><label>PITCH / OCTAVE<select value={octave} onChange={e=>setOctave(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(x=><option key={x} value={x}>Octave {x}</option>)}</select></label></>}</div>
+  <div className="instrument-library-head"><div><span className="section-overline">RHYTHM TEMPLATES</span><h2>{patterns.length} starting templates · unlimited variations</h2></div><button className="outline-button" onClick={()=>setVariation(v=>v+1)}>Generate variation #{variation+1}</button></div>
+  <div className="pattern-template-grid">{patterns.map(item=><button key={item.id} className={'pattern-template '+(template===item.id?'instrument-selected':'')} onClick={()=>{stopPreview();setTemplate(item.id);setVariation(0)}}><strong>{item.name}</strong><span>{item.detail}</span><small>{item.steps.length} events · 1 bar</small></button>)}</div>
+  <div className="pattern-preview-panel"><div className="instrument-library-head"><div><span className="section-overline">LIVE PATTERN PREVIEW</span><h2>{active.name}</h2></div><span className="instrument-library-note">{kind==='Melody'?key+' · octave '+octave:'Voice: '+target}</span></div><div className="pattern-step-preview">{Array.from({length:16},(_,i)=><div key={i} className={'pattern-preview-step '+(generated.includes(i)?'active':'')}><span>{i+1}</span><i/></div>)}</div>{kind==='Melody'&&<div className="pattern-note-preview">{notes.map((item,i)=><span key={i}>{item.label}</span>)}</div>}<div className="instrument-feature-actions"><button className="outline-button" onClick={preview}>▶ Hear this pattern</button><button className="tool-active" onClick={add}>＋ Add to Studio</button></div></div>
+  </>}
+  <div className="feature-note"><Sparkles size={18}/><div><strong>Endless pattern exploration</strong><span>Choose from curated musical ideas, then generate variations by shifting accents and timing. The templates are starting points; the Studio remains fully editable after adding a pattern.</span></div></div>
  </div>
 }
 
