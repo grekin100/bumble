@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, setMasterVolume, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, renderBeatPatternWav, setMasterVolume, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -121,7 +121,7 @@ function App() {
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const wave: OscillatorType = category === 'BASS' ? 'sawtooth' : category === 'PADS' ? 'sine' : category === 'PLUCKS' ? 'square' : 'triangle'; void playNote(category === 'BASS' ? 36 : 60, 0.55, 0.7, wave) }} />}
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playNote(midi) }} />}
-        {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
+        {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
@@ -263,12 +263,13 @@ function PianoWorkspace({onNote,tempo}:{onNote:(midi:number)=>void;tempo:number}
   </div>
 }
 
-function BeatWorkspace({onTrigger}:{onTrigger:(voice:DrumVoice)=>void}) {
+function BeatWorkspace({onTrigger,tempo}:{onTrigger:(voice:DrumVoice)=>void;tempo:number}) {
   const [steps,setSteps]=useLocalState<Record<string,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
+  const [exporting,setExporting]=useState(false)
   const lanes=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
-    <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar</span></div><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button></div>
+    <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar · {tempo} BPM</span></div><div className="toolbar-group"><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button><button className="outline-button" disabled={exporting} onClick={async()=>{setExporting(true);try{const blob=await renderBeatPatternWav(tempo,steps as Record<DrumVoice,number[]>);const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='bumble-beat-pattern.wav';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500)}catch{window.alert('WAV export failed in this browser.')}finally{setExporting(false)}}}>{exporting?'Rendering…':'Export WAV'}</button></div></div>
     <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${steps[lane].includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''}`} onClick={()=>{setSteps(old=>({...old,[lane]:old[lane].includes(i)?old[lane].filter(x=>x!==i):[...old[lane],i]})); onTrigger(lane as DrumVoice)}} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
     <div className="feature-note"><Drum size={18}/><div><strong>Live drum voices are active</strong><span>Tap any step to audition its kick, snare or hat voice. Press Play in the transport to hear the built-in one-bar groove.</span></div></div>
   </div>
