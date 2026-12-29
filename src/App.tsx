@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playNote, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -65,7 +65,7 @@ function App() {
   const [selectedSound, setSelectedSound] = useState('Velvet Guitar')
   const [selectedInstrument,setSelectedInstrument] = useLocalState('bumble:selectedInstrument','felt-grand')
   const [soundCategory, setSoundCategory] = useState('All sounds')
-  const [notice, setNotice] = useState('Audio engine is the next milestone')
+  const [notice, setNotice] = useState('Choose an instrument and play a sound')
   const [showNotice, setShowNotice] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
