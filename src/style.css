@@ -372,3 +372,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Live audio transport states */
+.transport-play.is-playing span { width: 10px; height: 12px; border: 0; border-left: 3px solid #fff; border-right: 3px solid #fff; border-radius: 1px; background: transparent; }
+.transport-play:focus-visible, .transport-small:focus-visible, .step-cell:focus-visible, .piano-cell:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.transport-small:disabled { opacity: .35; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .transport-play { min-width: 42px; min-height: 42px; }
+  .transport-small { min-width: 36px; min-height: 36px; }
+}
