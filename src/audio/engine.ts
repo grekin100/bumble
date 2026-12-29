@@ -50,6 +50,7 @@ function getEngine(): AudioEngineState {
 }
 
 function getBus(name:string) { const e=getEngine();return e.buses[name]??e.master }
+export function setEffectSends(reverb:number,delay:number){const e=getEngine();e.reverbSend.gain.setTargetAtTime(Math.max(0,Math.min(1,reverb)),e.context.currentTime,.03);e.delaySend.gain.setTargetAtTime(Math.max(0,Math.min(1,delay)),e.context.currentTime,.03)}
 export function setMixerChannel(name:'drums'|'instruments'|'samples'|'vocals',volume:number,pan:number,muted=false) { const e=getEngine();e.buses[name].gain.setTargetAtTime(muted?0:Math.max(0,Math.min(1.5,volume)),e.context.currentTime,.025);e.panners[name].pan.setTargetAtTime(Math.max(-1,Math.min(1,pan)),e.context.currentTime,.025) }
 
 function voice(type: OscillatorType, frequency: number, start: number, duration: number, gain: number, waveGain = 0.001) {
