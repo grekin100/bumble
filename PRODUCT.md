@@ -76,3 +76,5 @@ Do not represent roadmap items as complete. Validate each build and test audio b
 ### Arrangement clip editing milestone
 - Imported sample lanes now support selecting a one-bar clip, moving it left into a free bar, duplicating it into the next free bar and deleting it. Draw toggles placement/removal; Split duplicates a selected sample block into the adjacent bar when free.
 - Sample clips remain persisted in the local project arrangement and are used by shared transport and the initial 16-bar WAV renderer. Multi-bar resizing, waveform handles, per-clip fades and automation remain future work.
+
+- Each imported sample lane now has its own persistent volume, pan and mute controls. Live arrangement playback and the initial song WAV renderer both honour these lane settings.
