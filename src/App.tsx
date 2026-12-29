@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { startBeatTransport, stopTransport, triggerDrum, type DrumVoice } from './audio/engine'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Command, Disc3, Drum, FileAudio, Headphones, Library, ListMusic,
@@ -55,6 +56,7 @@ function App() {
   const [soundCategory, setSoundCategory] = useState('All sounds')
   const [notice, setNotice] = useState('Audio engine is the next milestone')
   const [showNotice, setShowNotice] = useState(true)
+  const [isPlaying, setIsPlaying] = useState(false)
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -107,7 +109,7 @@ function App() {
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} />}
         {workspace === 'Piano Roll' && <PianoWorkspace />}
-        {workspace === 'Beat Maker' && <BeatWorkspace />}
+        {workspace === 'Beat Maker' && <BeatWorkspace onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <ComingWorkspace title="Recording" description="Capture vocals, guitars and live ideas directly into your session." icon={Mic2} detail="Audio input, take lanes and monitoring are planned for the audio-engine milestone." />}
         {workspace === 'Mixer' && <ComingWorkspace title="Mixer" description="Balance tracks, shape tone and build depth." icon={SlidersHorizontal} detail="Channel strips, sends, buses and built-in effects are planned for a later milestone." />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
@@ -116,8 +118,11 @@ function App() {
       <footer className="transport">
         <div className="transport-left"><button className="transport-project" onClick={() => setWorkspace('Studio')}><Disc3 size={17} /><span>SESSION</span></button><span className="transport-divider" /><span className="transport-muted">No audio loaded</span></div>
         <div className="transport-center">
-          <button className="transport-small" aria-label="Stop" disabled title="No audio is playing"><Square size={13} /></button>
-          <button className="transport-play" onClick={() => setNotice('Playback will be enabled when the audio engine is implemented')} aria-label="Play"><span /></button>
+          <button className="transport-small" aria-label="Stop" disabled={!isPlaying} onClick={() => { stopTransport(); setIsPlaying(false) }} title="Stop playback"><Square size={13} /></button>
+          <button className={'transport-play ' + (isPlaying ? 'is-playing' : '')} onClick={() => {
+            if (isPlaying) { stopTransport(); setIsPlaying(false); return }
+            void startBeatTransport(tempo, { Kick: [0, 8], Snare: [4, 12], Hat: [0, 2, 4, 6, 8, 10, 12, 14], OpenHat: [7, 15] }).then(() => setIsPlaying(true)).catch(() => setNotice('Audio could not start. Tap Play again or check browser audio permissions.'))
+          }} aria-label={isPlaying ? "Pause" : "Play"}><span /></button>
           <button className="transport-small" aria-label="More transport options" onClick={() => setNotice("Transport options will be enabled with audio playback")}><MoreHorizontal size={17} /></button>
         </div>
         <div className="transport-right"><span>4/4</span><span className="transport-divider" /><span>{tempo} BPM</span><span className="transport-divider" /><span>00:00:00</span></div>
@@ -242,14 +247,14 @@ function PianoWorkspace() {
   </div>
 }
 
-function BeatWorkspace() {
+function BeatWorkspace({onTrigger}:{onTrigger:(voice:DrumVoice)=>void}) {
   const [steps,setSteps]=useState<Record<string,number[]>>({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
   const lanes=['Kick','Snare','Hat','OpenHat']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="RHYTHM PROGRAMMING" title="Beat Maker" subtitle="Lay down the pulse, then make it move." />
     <div className="beat-pattern-head"><div><strong>Pattern 01</strong><span>16-step sequence · 1 bar</span></div><button className="outline-button" onClick={()=>setSteps({Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})}>Reset pattern</button></div>
-    <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${steps[lane].includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''}`} onClick={()=>setSteps(old=>({...old,[lane]:old[lane].includes(i)?old[lane].filter(x=>x!==i):[...old[lane],i]}))} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
-    <div className="feature-note"><Drum size={18}/><div><strong>Pattern editor prototype</strong><span>Step selection works in this interface. Sound triggering, swing, velocity and pattern playback will arrive with the audio engine.</span></div></div>
+    <div className="step-sequencer"><div className="step-ruler"><span>CHANNEL</span>{Array.from({length:16},(_,i)=><span key={i}>{i+1}</span>)}</div>{lanes.map(lane=><div className="step-row" key={lane}><strong>{lane}</strong>{Array.from({length:16},(_,i)=><button key={i} className={`step-cell ${steps[lane].includes(i)?'step-on '+lane.toLowerCase():''} ${i%4===0?'beat-start':''}`} onClick={()=>{setSteps(old=>({...old,[lane]:old[lane].includes(i)?old[lane].filter(x=>x!==i):[...old[lane],i]})); onTrigger(lane as DrumVoice)}} aria-label={`${lane} step ${i+1}`}/>)}</div>)}</div>
+    <div className="feature-note"><Drum size={18}/><div><strong>Live drum voices are active</strong><span>Tap any step to audition its kick, snare or hat voice. Press Play in the transport to hear the built-in one-bar groove.</span></div></div>
   </div>
 }
 
