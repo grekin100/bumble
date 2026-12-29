@@ -64,6 +64,8 @@ function App() {
   const [search, setSearch] = useState('')
   const [selectedSound, setSelectedSound] = useState('Velvet Guitar')
   const [selectedInstrument,setSelectedInstrument] = useLocalState('bumble:selectedInstrument','felt-grand')
+  const [instrumentBrightness,setInstrumentBrightness] = useLocalState('bumble:instrumentBrightness',.55)
+  const [instrumentRelease,setInstrumentRelease] = useLocalState('bumble:instrumentRelease',.55)
   const [soundCategory, setSoundCategory] = useState('All sounds')
   const [notice, setNotice] = useState('Choose an instrument and play a sound')
   const [showNotice, setShowNotice] = useState(true)
@@ -122,8 +124,8 @@ function App() {
         />}
         {workspace === 'Arrange' && <ArrangeWorkspace tempo={tempo} setTempo={setTempo} onNotice={setNotice} />}
         {workspace === 'Sounds' && <SoundsWorkspace search={search} setSearch={setSearch} selectedSound={selectedSound} setSelectedSound={setSelectedSound} category={soundCategory} setCategory={setSoundCategory} onPreview={(category) => { const id = category === 'BASS' ? 'dark-808' : category === 'GUITAR' ? 'nylon-guitar' : category === 'KEYS' ? 'tape-rhodes' : category === 'STRINGS' ? 'cinematic-strings' : category === 'PADS' ? 'angel-pad' : category === 'PLUCKS' ? 'glass-pluck' : 'sad-lead'; void playInstrumentNote(category === 'BASS' ? 36 : 60,id) }} />}
-        {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} />}
-        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument) }} />}
+        {workspace === 'Instruments' && <InstrumentsWorkspace selected={selectedInstrument} onSelect={setSelectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onBrightness={setInstrumentBrightness} onRelease={setInstrumentRelease} />}
+        {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
         {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
@@ -253,7 +255,7 @@ function SoundsWorkspace({search,setSearch,selectedSound,setSelectedSound,catego
 }
 
 
-function InstrumentsWorkspace({selected,onSelect}:{selected:string;onSelect:(id:string)=>void}) {
+function InstrumentsWorkspace({selected,onSelect,brightness,release,onBrightness,onRelease}:{selected:string;onSelect:(id:string)=>void;brightness:number;release:number;onBrightness:(v:number)=>void;onRelease:(v:number)=>void}) {
   const [family,setFamily]=useState('All')
   const families=['All','Piano','Guitar','Keys','Strings','Pad','Pluck','Bass','Lead']
   const list=INSTRUMENT_PRESETS.filter(preset=>family==='All'||preset.family===family)
@@ -263,9 +265,10 @@ function InstrumentsWorkspace({selected,onSelect}:{selected:string;onSelect:(id:
     <WorkspaceTitle eyebrow="PLAYABLE INSTRUMENTS" title="Find your voice." subtitle="A first instrument collection tuned for emotional melodies, dark trap and atmospheric production." />
     <div className="instrument-feature">
       <div className="instrument-feature-copy"><span className="section-overline">NOW LOADED</span><h2>{active.name}</h2><p>{active.character}</p><span className="instrument-family">{active.family.toUpperCase()} · SYNTH ENGINE</span></div>
-      <div className="instrument-feature-actions"><button onClick={()=>void playInstrumentNote(60,active.id,.8,.65)}> <Music2 size={15}/> Preview C4</button><button onClick={()=>void playInstrumentNote(64,active.id,.8,.65)}>Preview E4</button><button onClick={()=>void playInstrumentNote(67,active.id,.8,.65)}>Preview G4</button></div>
+      <div className="instrument-feature-actions"><button onClick={()=>void playInstrumentNote(60,active.id,.8,.65,{brightness,release})}> <Music2 size={15}/> Preview C4</button><button onClick={()=>void playInstrumentNote(64,active.id,.8,.65,{brightness,release})}>Preview E4</button><button onClick={()=>void playInstrumentNote(67,active.id,.8,.65,{brightness,release})}>Preview G4</button></div>
     </div>
-    <div className="instrument-keyboard"><div className="instrument-keyboard-label">QUICK PLAY · C MAJOR</div><div className="instrument-keys">{keys.map((note,index)=><button key={note} onClick={()=>void playInstrumentNote(note,active.id,.78,.55)}><span>{['C','D','E','F','G','A','B','C'][index]}</span></button>)}</div></div>
+    <div className="instrument-macros"><label><span>BRIGHTNESS <strong>{Math.round(brightness*100)}%</strong></span><input type="range" min="0" max="1" step=".01" value={brightness} onChange={e=>onBrightness(Number(e.target.value))}/></label><label><span>RELEASE <strong>{release.toFixed(2)}s</strong></span><input type="range" min=".05" max="2.5" step=".05" value={release} onChange={e=>onRelease(Number(e.target.value))}/></label></div>
+    <div className="instrument-keyboard"><div className="instrument-keyboard-label">QUICK PLAY · C MAJOR</div><div className="instrument-keys">{keys.map((note,index)=><button key={note} onClick={()=>void playInstrumentNote(note,active.id,.78,.55,{brightness,release})}><span>{['C','D','E','F','G','A','B','C'][index]}</span></button>)}</div></div>
     <div className="instrument-library-head"><div><span className="section-overline">INSTRUMENT LIBRARY</span><h2>{INSTRUMENT_PRESETS.length} built-in presets</h2></div><span className="instrument-library-note">Select a preset to load it into Piano Roll.</span></div>
     <div className="sound-categories instrument-filters">{families.map(item=><button key={item} className={family===item?'chosen':''} onClick={()=>setFamily(item)}>{item}</button>)}</div>
     <div className="instrument-grid">{list.map(preset=><button key={preset.id} className={'instrument-card '+(selected===preset.id?'instrument-selected':'')} onClick={()=>onSelect(preset.id)}>
@@ -283,7 +286,7 @@ function PianoWorkspace({onNote,tempo}:{onNote:(midi:number)=>void;tempo:number}
   const notes=['C','B','A','G','F','E','D','C']
   return <div className="workspace-page">
     <WorkspaceTitle eyebrow="MELODY & HARMONY" title="Piano Roll" subtitle="Compose melodies, chords and harmonies note by note." />
-    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button><button className="tool-active" onClick={()=>{if(melodyPlaying){stopTransport();setMelodyPlaying(false);return} const pitch:Record<string,number>={C:60,D:62,E:64,F:65,G:67,A:69,B:71}; const sequence=active.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])).map(id=>{const key=id.split('-')[0].replace(/[0-9]/g,'');return pitch[key]??60}); void startMelodyLoop(sequence,tempo,selectedInstrument).then(()=>setMelodyPlaying(true))}}>{melodyPlaying?'Stop melody':'Play melody'}</button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
+    <div className="editor-toolbar"><div className="toolbar-group"><button className={toolMode==="Draw"?"tool-active":""} onClick={()=>setToolMode("Draw")}>Draw</button><button className={toolMode==="Erase"?"tool-active":""} onClick={()=>setToolMode("Erase")}>Erase</button><button disabled title="Snap settings are coming with note editing">Snap: 1/8 <ChevronDown size={13}/></button><button className="tool-active" onClick={()=>{if(melodyPlaying){stopTransport();setMelodyPlaying(false);return} const pitch:Record<string,number>={C:60,D:62,E:64,F:65,G:67,A:69,B:71}; const sequence=active.slice().sort((a,b)=>Number(a.split('-')[1])-Number(b.split('-')[1])).map(id=>{const key=id.split('-')[0].replace(/[0-9]/g,'');return pitch[key]??60}); void startMelodyLoop(sequence,tempo,selectedInstrument,{brightness:instrumentBrightness,release:instrumentRelease}).then(()=>setMelodyPlaying(true))}}>{melodyPlaying?'Stop melody':'Play melody'}</button></div><div className="toolbar-group"><button onClick={()=>setOctave(Math.max(1,octave-1))}>−</button><strong>Octave {octave}</strong><button onClick={()=>setOctave(Math.min(7,octave+1))}>+</button></div></div>
     <div className="piano-editor"><div className="piano-keys">{notes.map((n,i)=><div className={i%2===0?'white-key':'black-key'} key={i}>{n}{octave-(i>3?1:0)}</div>)}</div><div className="piano-grid">{Array.from({length:8},(_,row)=><div className="piano-row" key={row}>{Array.from({length:16},(_,col)=>{const id=`${notes[row]}4-${col}`;return <button key={col} className={`piano-cell ${active.includes(id)?'note-on':''} ${col%4===0?'bar-line':''}`} onClick={()=>{setActive(old=>toolMode==='Erase'?old.filter(x=>x!==id):old.includes(id)?old.filter(x=>x!==id):[...old,id]); if(toolMode==='Draw') onNote(60 + (7-row)*2)}} aria-label={`${notes[row]} note at step ${col+1}`}/>})}</div>)}</div></div>
     <div className="feature-note"><Music2 size={18}/><div><strong>Auditionable melody sketch</strong><span>Tap cells to audition synthesized notes, then use Play melody to loop the notes in step order at the session tempo.</span></div></div>
   </div>
