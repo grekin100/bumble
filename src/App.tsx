@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, INSTRUMENT_PRESETS, playInstrumentNote, registerInstrumentSample, unregisterInstrumentSample, type DrumVoice } from './audio/engine'
+import { startBeatTransport, startMelodyLoop, stopTransport, triggerDrum, playAudioFile, renderBeatPatternWav, setMasterVolume, setMixerChannel, INSTRUMENT_PRESETS, playInstrumentNote, registerInstrumentSample, unregisterInstrumentSample, type DrumVoice } from './audio/engine'
 import { listSamples, saveSample, removeSample, type StoredSample } from './audio/sampleLibrary'
 import {
   AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -75,9 +75,11 @@ function App() {
   const [masterVolume, setMasterVolumeState] = useState(() => { try { return Number(localStorage.getItem('bumble:masterVolume')) || 0.72 } catch { return 0.72 } })
   const [drumPattern,setDrumPattern] = useLocalState<Record<DrumVoice,number[]>>('bumble:drumPattern',{Kick:[0,8],Snare:[4,12],Hat:[0,2,4,6,8,10,12,14],OpenHat:[7,15]})
   const [drumSwing,setDrumSwing] = useLocalState('bumble:drumSwing',0)
+  const [mixerChannels,setMixerChannels] = useLocalState<Record<string,{volume:number;pan:number;muted:boolean}>>('bumble:mixerChannels',{drums:{volume:1,pan:0,muted:false},instruments:{volume:1,pan:0,muted:false},samples:{volume:1,pan:0,muted:false},vocals:{volume:1,pan:0,muted:false}})
 
   useEffect(() => { try { localStorage.setItem('bumble:mood', mood); localStorage.setItem('bumble:tempo', String(tempo)); localStorage.setItem('bumble:projectName', projectName); localStorage.setItem('bumble:masterVolume', String(masterVolume)); setMasterVolume(masterVolume) } catch { setNotice('Local storage is unavailable in this browser session') } }, [mood, tempo, projectName, masterVolume])
   useEffect(() => { void listSamples().then(items => Promise.all(items.map(sample => registerInstrumentSample(sample.id, sample.blob).catch(() => undefined)))).catch(() => undefined) }, [])
+  useEffect(() => { (['drums','instruments','samples','vocals'] as const).forEach(name=>{const channel=mixerChannels[name]??{volume:1,pan:0,muted:false};setMixerChannel(name,channel.volume,channel.pan,channel.muted)}) },[mixerChannels])
 
   const openWorkspace = (next: Workspace) => setWorkspace(next)
 
@@ -133,7 +135,7 @@ function App() {
         {workspace === 'Piano Roll' && <PianoWorkspace tempo={tempo} onTempo={setTempo} presetId={selectedInstrument} brightness={instrumentBrightness} release={instrumentRelease} onNote={(midi) => { void playInstrumentNote(midi,selectedInstrument,.72,.48,{brightness:instrumentBrightness,release:instrumentRelease}) }} />}
         {workspace === 'Beat Maker' && <BeatWorkspace tempo={tempo} steps={drumPattern} setSteps={setDrumPattern} swing={drumSwing} setSwing={setDrumSwing} onTrigger={(voice) => { void triggerDrum(voice) }} />}
         {workspace === 'Record' && <RecordingWorkspace />}
-        {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} />}
+        {workspace === 'Mixer' && <MixerWorkspace volume={masterVolume} onVolume={(value) => { setMasterVolumeState(value); setMasterVolume(value) }} channels={mixerChannels} onChannel={(name,patch)=>setMixerChannels(old=>({...old,[name]:{...(old[name]??{volume:1,pan:0,muted:false}),...patch}}))} />}
         {workspace === 'Master' && <ComingWorkspace title="Mastering" description="Give your finished production its final shape." icon={Headphones} detail="Master EQ, dynamics, limiting, loudness analysis and export are planned." />}
       </div>
 
@@ -474,26 +476,24 @@ function RecordingWorkspace() {
   </div>
 }
 
-function MixerWorkspace({volume,onVolume}:{volume:number;onVolume:(value:number)=>void}) {
+function MixerWorkspace({volume,onVolume,channels,onChannel}:{volume:number;onVolume:(value:number)=>void;channels:Record<string,{volume:number;pan:number;muted:boolean}>;onChannel:(name:'drums'|'instruments'|'samples'|'vocals',patch:Partial<{volume:number;pan:number;muted:boolean}>)=>void}) {
+  const names:[ 'drums'|'instruments'|'samples'|'vocals',string,string][]=[['drums','DRUMS','Percussion bus'],['instruments','INSTRUMENTS','Synths and keys'],['samples','SAMPLES','Imported audio'],['vocals','VOCALS','Recording playback']]
   return <div className="workspace-page">
-    <WorkspaceTitle eyebrow="OUTPUT & LEVELS" title="Mixer" subtitle="Control the output level of the live studio engine." />
-    <div className="mixer-console">
-      <div className="mixer-channel">
-        <span className="mixer-channel-label">MASTER OUTPUT</span>
-        <div className="mixer-meter"><i style={{height:`${Math.round(volume*100)}%`}} /></div>
-        <input aria-label="Master output volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={event=>onVolume(Number(event.target.value))}/>
-        <strong>{Math.round(volume*100)}%</strong>
-        <span className="mixer-channel-foot">STEREO OUT</span>
-      </div>
-      <div className="mixer-info">
-        <SlidersHorizontal size={22}/>
-        <strong>Master level is connected</strong>
-        <p>This fader controls the actual Web Audio output. Individual track channels, pan, sends, inserts and automation are the next mixer layer.</p>
-      </div>
+    <WorkspaceTitle eyebrow="OUTPUT & LEVELS" title="Mixer" subtitle="Shape the balance and stereo placement of your studio buses." />
+    <div className="mixer-console mixer-console-wide">
+      {names.map(([id,label,detail])=>{const channel=channels[id]??{volume:1,pan:0,muted:false};return <div className={`mixer-channel mixer-strip ${channel.muted?'channel-muted':''}`} key={id}>
+        <span className="mixer-channel-label">{label}</span><div className="mixer-meter"><i style={{height:`${Math.round(channel.volume/1.5*100)}%`}} /></div>
+        <strong>{Math.round(channel.volume*100)}%</strong>
+        <input aria-label={label+" volume"} type="range" min="0" max="1.5" step=".01" value={channel.volume} onChange={event=>onChannel(id,{volume:Number(event.target.value)})}/>
+        <label className="mixer-pan-label">PAN <span>{channel.pan===0?'C':channel.pan<0?`L ${Math.round(-channel.pan*100)}`:`R ${Math.round(channel.pan*100)}`}</span></label>
+        <input aria-label={label+" pan"} type="range" min="-1" max="1" step=".01" value={channel.pan} onChange={event=>onChannel(id,{pan:Number(event.target.value)})}/>
+        <button className={channel.muted?'tool-active':''} onClick={()=>onChannel(id,{muted:!channel.muted})}>{channel.muted?'MUTED':'MUTE'}</button><span className="mixer-channel-foot">{detail}</span>
+      </div>})}
+      <div className="mixer-channel mixer-strip master-strip"><span className="mixer-channel-label">MASTER</span><div className="mixer-meter"><i style={{height:`${Math.round(volume*100)}%`}} /></div><strong>{Math.round(volume*100)}%</strong><input aria-label="Master output volume" type="range" min="0" max="1" step=".01" value={volume} onChange={event=>onVolume(Number(event.target.value))}/><span className="mixer-channel-foot">STEREO OUT</span></div>
     </div>
+    <div className="feature-note"><SlidersHorizontal size={18}/><div><strong>Independent stereo buses are connected</strong><span>Drums, instruments, imported samples and vocal playback each have separate level, pan and mute controls. The master fader remains the final output control.</span></div></div>
   </div>
 }
-
 function ComingWorkspace({title,description,detail,icon:Icon}:{title:string;description:string;detail:string;icon:IconType}) {
   return <div className="workspace-page coming-page"><div className="coming-icon"><Icon size={28}/></div><WorkspaceTitle eyebrow="PRODUCTION WORKSPACE" title={title} subtitle={description}/><div className="coming-panel"><div className="coming-wave"><AudioWaveform size={34}/></div><div><strong>This workspace is on the production roadmap</strong><p>{detail}</p><span className="planned-pill">PLANNED MILESTONE</span></div></div></div>
 }
