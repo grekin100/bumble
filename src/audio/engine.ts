@@ -226,7 +226,7 @@ export async function renderBeatPatternWav(bpm:number, pattern:Record<DrumVoice,
         const tail=kind==='Rim'?.075:.19;amp.gain.setValueAtTime(kind==='Rim'?.52:.62,at);amp.gain.exponentialRampToValueAtTime(.001,at+tail);osc.connect(filter);filter.connect(amp);amp.connect(output);osc.start(at);osc.stop(at+tail+.02)
       } else {
         const source=offline.createBufferSource();const filter=offline.createBiquadFilter();const amp=offline.createGain()
-        source.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=kind==='Snare'?900:kind==='Clap'?1450:kind==='Shaker'?7800:6500
+        source.buffer=noiseBuffer;filter.type=kind==='Clap'?'bandpass':'highpass';filter.frequency.value=kind==='Snare'?900:kind==='Clap'?1450:kind==='Shaker'?7800:6500
         const length=kind==='Snare'?0.2:kind==='OpenHat'?0.34:0.06
         amp.gain.setValueAtTime(kind==='Snare'?0.42:0.22,at);amp.gain.exponentialRampToValueAtTime(0.001,at+length)
         source.connect(filter);filter.connect(amp);amp.connect(output);source.start(at);source.stop(at+length+0.01)
