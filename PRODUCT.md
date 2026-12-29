@@ -53,7 +53,7 @@ Implemented foundations:
 - Web Audio synth voices for note audition, drum voices and a shared song transport that schedules drums and Piano Roll MIDI together against the audio clock.
 - Independent stereo mixer buses for drums, instruments, imported samples and recorded vocal takes, each with persisted volume, pan and mute controls.
 - Arrangement sample lanes backed by the local sample library; sample clips can be placed on a 16-bar lane and are triggered by the shared multi-bar transport.
-- Full 16-bar WAV song rendering combines the repeating drum pattern, Piano Roll MIDI instrument part and placed imported-sample clips. This is an initial song export, not yet a complete multi-track mixdown of every future track type.
+- Full 16-bar WAV song rendering combines the repeating drum pattern, Piano Roll MIDI instrument part and placed imported-sample clips, including the current global reverb and tempo-synced delay settings. This is an initial song export, not yet a complete multi-track mixdown of every future track type.
 - Piano-roll note sketch with audible note preview and looping melody playback that preserves grid positions and triggers notes sharing a step as simultaneous chords.
 - Piano Roll has persistent velocity and note-gate controls, uses the chosen velocity/gate for audition and playback, and exports those values into Standard MIDI note events. Standard MIDI import recovers tempo, natural-note placement, average note velocity and average note duration into the current one-bar grid.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
