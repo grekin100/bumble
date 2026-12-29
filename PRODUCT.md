@@ -52,6 +52,7 @@ Implemented foundations:
 - Responsive PWA studio shell and workspace navigation.
 - Web Audio synth voices for note audition, drum voices and a looping one-bar drum transport.
 - Piano-roll note sketch with audible note preview and looping melody playback.
+- Piano Roll can export the current note sketch as a Standard MIDI file with session tempo and 16th-step note timing.
 - Sound browser audition previews using built-in synth timbres (not yet a production sample library).
 - Editable arrangement clip blocks and add-track interaction.
 - Local browser persistence for project name, tempo, mood, piano notes, drum pattern and arrangement.
@@ -61,7 +62,7 @@ Implemented foundations:
 Still required before calling BUMBLE a complete DAW:
 - Full multi-track audio/MIDI timeline with clip move, trim, split, automation and song-wide playback.
 - Real sampled guitar, piano, strings, pads and licensed sound packs; current audition voices are synthesized placeholders.
-- Instrument envelopes, velocity editing, note lengths, quantization and MIDI import/export.
+- Instrument envelopes, velocity editing, note lengths, quantization and MIDI import (MIDI export is implemented for the current Piano Roll sketch).
 - Individual mixer channels, pan, sends, buses, inserts and built-in effects.
 - Mastering chain, loudness analysis, MP3 export and reliable full-project render.
 - Full IndexedDB project files, versioned project history, backups and cross-device sync (project JSON import/export is implemented; the sample library already uses IndexedDB).
