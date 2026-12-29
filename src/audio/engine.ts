@@ -263,7 +263,7 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
   const noiseBuffer=offline.createBuffer(1,Math.ceil(rate*.4),rate)
   const noise=noiseBuffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
   for(let bar=0;bar<16;bar++){
-    for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]){
+    if(!patternClips?.some(clip=>clip.kind==='Drums'))for(const kind of ['Kick','Snare','Hat','OpenHat','Clap','Rim','Perc','Shaker'] as DrumVoice[]){
       for(const step of (pattern[kind]??[])){
         const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
         if(kind==='Kick'){
@@ -275,7 +275,7 @@ export async function renderSongWav(bpm:number,pattern:Record<DrumVoice,number[]
         }
       }
     }
-    melody.notes.forEach((midi,index)=>{
+    if(!patternClips?.some(clip=>clip.kind==='Melody'))melody.notes.forEach((midi,index)=>{
       const step=Math.max(0,Math.min(15,Math.floor(melody.steps[index]??index)))
       const at=bar*barTime+step*stepTime+(step%2?stepTime*Math.max(0,Math.min(.7,swing))*.5:0)
       const noteGate=melody.noteGates?.[index]??melody.gate;const noteVelocity=melody.noteVelocities?.[index]??melody.velocity;const noteDuration=Math.max(.025,Math.min(3,stepTime*Math.max(.08,Math.min(1.5,noteGate))))
